@@ -1,6 +1,6 @@
 name = "CompElliptic"
 version = "0.1.0"
-defaultTargets = ["CompElliptic", "MetaCheck"]
+defaultTargets = ["CompElliptic", "MetaCheck", "MsmTest", "MsmExe.Check", "MsmExe.Bench"]
 # The files are not written as modules, and they import Mathlib, which is.
 allowNonModules = true
 
@@ -43,4 +43,23 @@ globs = [
   "FastFieldNative",
   "CompElliptic.Vendor.CompPoly.Montgomery.Native64x8Defs",
   "CompElliptic.Curves.Pasta.Fast.ProjectiveMontDefs",
+  "CompElliptic.Curves.Pasta.Fast.ProjectiveMontPallasDefs",
 ]
+
+# The Montgomery MSMs, compiled: a check against the naive sum (`lake exe msm-check`) and timings
+# (`lake exe msm-bench`). Nothing in `CompElliptic` imports them. Each `main` is in a module of its
+# own under `MsmExe/`, outside the library, because two of them cannot be linked together. The
+# library and the modules of the `main`s are default targets, so that they are elaborated with
+# everything else; the executables are not, because compiling one compiles its whole import closure,
+# Mathlib included.
+[[lean_lib]]
+name = "MsmTest"
+globs = ["MsmTest.+"]
+
+[[lean_exe]]
+name = "msm-check"
+root = "MsmExe.Check"
+
+[[lean_exe]]
+name = "msm-bench"
+root = "MsmExe.Bench"

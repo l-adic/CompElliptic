@@ -2,7 +2,8 @@
 # Check that every Lean module in the package is reachable from the build surface.
 #
 # `lake build` compiles exactly the modules reachable from the default targets: each
-# `lean_lib`'s glob roots plus everything they transitively import. A module outside that
+# `lean_lib`'s glob roots, and each module named as a target (the root of a `lean_exe`,
+# which no library contains), plus everything they transitively import. A module outside that
 # set is not elaborated at all — its `sorry`s, its axiom drift, even a failure to compile
 # are invisible to CI while the build stays green. CI runs a plain `lake build`
 # (leanprover/lean-action), so `defaultTargets` in `lakefile.toml` is the single spelling
@@ -14,7 +15,8 @@
 #   * `"A.B"`   selects exactly the module A.B;
 #   * `"A.B.+"` selects all submodules of A.B (the files under A/B/), not A.B itself;
 #   * `"A.B.*"` selects A.B and all submodules;
-#   * a `lean_lib` with no `globs` field defaults to its root module (`Glob.one name`).
+#   * a `lean_lib` with no `globs` field defaults to its root module (`Glob.one name`);
+#   * a default target that is no library or executable selects the module of that name.
 # The counted targets are `defaultTargets` plus the `FastFieldNative` lane: the lane is
 # deliberately outside `defaultTargets` (precompilation over its import closure is
 # expensive, so building it is opt-in), and its own invariants are enforced by
@@ -28,7 +30,7 @@ cd "$(dirname "$0")/.."
 # Top-level module files (the package roots, and any stray module someone adds
 # beside them) are part of the universe too — hardcoding the known roots would
 # leave a stray top-level module invisible to the check.
-{ find CompElliptic MetaCheck -name '*.lean' -print
+{ find CompElliptic MetaCheck MsmTest MsmExe -name '*.lean' -print
   find . -maxdepth 1 -name '*.lean' -print | sed 's|^\./||'; } | sort | awk '
   # The found files arrive on stdin as a LIST; they become awk input files via ARGV,
   # so FILENAME-based dispatch below sees each one. Lean module paths contain no
@@ -152,7 +154,7 @@ cd "$(dirname "$0")/.."
     for (j = 0; j < nuniv; j++) {
       m = order[j]
       if (m in covered) { ncov++; continue }
-      printf "VIOLATION: %s (%s) is not built by any counted target — add it to a lakefile glob or import it from a covered module\n", m, filemod[m] > "/dev/stderr"
+      printf "VIOLATION: %s (%s) is not built by any counted target — add it to a lakefile glob, import it from a covered module, or, for the root of a lean_exe, name it in defaultTargets\n", m, filemod[m] > "/dev/stderr"
       status = 1
     }
     if (status == 0)
