@@ -41,6 +41,8 @@ def cases (C : Curve) : StateM UInt64 (List (String × Nat × List (Nat × SWPoi
   let q := C.smul (← randBelow C.order) C.gen
   let k ← randBelow C.order
   out := out.push ("no terms", 8, [])
+  -- a window whose buckets no kernel could allocate, so that this has to return without running it
+  out := out.push ("no terms, window 64", 64, [])
   out := out.push ("one identity", 8, [(k, 0)])
   out := out.push ("identities among points", 8, [(k, 0), (k, p), (0, q), (1, 0), (k + 1, q)])
   -- sums that meet the exceptional cases of an incomplete addition
@@ -66,11 +68,10 @@ def check (C : Curve) (seed : UInt64) : IO Nat := do
   IO.println s!"{C.name}: {cs.length} cases, {bad} disagreements"
   return bad
 
-end MsmTest
-
-/-- Check both curves. -/
-def main (args : List String) : IO UInt32 := do
+/-- Check both curves; the executable is `MsmExe/Check.lean`. -/
+def checkMain (args : List String) : IO UInt32 := do
   let seed := (args.head?.bind (·.toNat?)).getD 1
-  let bad := (← MsmTest.check MsmTest.vesta seed.toUInt64)
-    + (← MsmTest.check MsmTest.pallas seed.toUInt64)
+  let bad := (← check vesta seed.toUInt64) + (← check pallas seed.toUInt64)
   return if bad = 0 then 0 else 1
+
+end MsmTest

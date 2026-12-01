@@ -46,13 +46,18 @@ def bench (C : Curve) (n : Nat) (windows : List Nat) : IO Bool := do
     IO.println s!"  {c}   {ta}   {tb}   {tm}{if same then "" else "   DISAGREE"}"
   return ok
 
-end MsmTest
-
-/-- Time both curves. -/
-def main (args : List String) : IO UInt32 := do
+/-- Time both curves; the executable is `MsmExe/Bench.lean`. A window of zero bits is refused before
+anything is timed: every MSM returns the identity at it, whatever the terms, so its row says nothing
+and, as the first, would make the rows after it disagree. -/
+def benchMain (args : List String) : IO UInt32 := do
   let ns := args.filterMap (·.toNat?)
   let n := ns.headD 20000
   let windows := if ns.tail.isEmpty then [8, 10, 11, 12, 13] else ns.tail
-  let a ← MsmTest.bench MsmTest.vesta n windows
-  let b ← MsmTest.bench MsmTest.pallas n windows
+  if windows.contains 0 then
+    IO.eprintln "msm-bench: a window must be at least 1"
+    return 2
+  let a ← bench vesta n windows
+  let b ← bench pallas n windows
   return if a && b then 0 else 1
+
+end MsmTest

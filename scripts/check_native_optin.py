@@ -104,7 +104,8 @@ if "--print-lane" in sys.argv[1:]:
     sys.exit(0)
 
 files = sorted(p for p in Path(".").glob("*.lean") if p.name != "lakefile.lean") \
-    + sorted(Path("CompElliptic").rglob("*.lean")) + sorted(Path("MsmTest").rglob("*.lean"))
+    + sorted(Path("CompElliptic").rglob("*.lean")) + sorted(Path("MsmTest").rglob("*.lean")) \
+    + sorted(Path("MsmExe").rglob("*.lean"))
 imports = {}
 for f in files:
     mods = re.findall(r"^import\s+([A-Za-z0-9_.]+)", f.read_text(), re.M)
