@@ -42,6 +42,20 @@ abbrev PallasScalarField := ZMod PALLAS_SCALAR_CARD
 /-- `q` is prime, by CompPoly's Pratt certificate. -/
 theorem PALLAS_SCALAR_is_prime : Nat.Prime PALLAS_SCALAR_CARD := _root_.Vesta.baseFieldSize_is_prime
 
+/-! The instances are CompPoly's; these are their former names here. -/
+
+@[deprecated _root_.Pallas.instFactPrimeBaseFieldSize (since := "2026-12-01")]
+theorem instFactPrimePALLAS_BASE_CARD : Fact (Nat.Prime PALLAS_BASE_CARD) := inferInstance
+
+@[deprecated _root_.Pallas.instFieldBaseField (since := "2026-12-01")]
+abbrev instFieldPallasBaseField : Field PallasBaseField := inferInstance
+
+@[deprecated _root_.Vesta.instFactPrimeBaseFieldSize (since := "2026-12-01")]
+theorem instFactPrimePALLAS_SCALAR_CARD : Fact (Nat.Prime PALLAS_SCALAR_CARD) := inferInstance
+
+@[deprecated _root_.Vesta.instFieldBaseField (since := "2026-12-01")]
+abbrev instFieldPallasScalarField : Field PallasScalarField := inferInstance
+
 /-- Vesta base field = Pallas scalar field. -/
 abbrev VestaBaseField := PallasScalarField
 /-- Vesta scalar field = Pallas base field. -/

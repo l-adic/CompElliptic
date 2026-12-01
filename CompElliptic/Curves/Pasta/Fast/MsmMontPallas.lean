@@ -21,7 +21,8 @@ On no terms the kernel would still sweep the `2 ^ c − 1` empty buckets of ever
 returns the identity without running it.
 
 It is for compiled code. Under `#eval` and `#guard` the limbs run in the interpreter, which is slow;
-there, use the `ZMod` MSM `MsmProjPallas.pippengerProjScatter`, which is the same sum.
+there, use the `ZMod` MSM `MsmProjPallas.pippengerProjScatter`, which is the same sum. Import
+`CompElliptic.Curves.Pasta.Fast.MsmProjPallas` for it.
 
 The `Fast` interfaces are provisional: they are not guaranteed to remain public, and
 may be folded into the existing API or otherwise changed incompatibly.

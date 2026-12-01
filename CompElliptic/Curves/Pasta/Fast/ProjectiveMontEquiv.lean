@@ -7,6 +7,7 @@ Authors: Gregor Mitscha-Baude
 import CompElliptic.Curves.Pasta.Fast.ProjectiveMontDefs
 import CompElliptic.Curves.Pasta.Fast.ProjectiveMont.Core
 import CompElliptic.Curves.Pasta.Fast.PastaFq
+import CompPoly.Fields.Pasta.Fast
 import CompElliptic.Curves.Pasta.Fast.MsmProj
 
 /-!
@@ -69,6 +70,12 @@ private def toFF (x : Limbs8) (h : WF x) : FastField PALLAS_SCALAR_CARD := ⟨x,
 theorem montVal_eq_toField {x : Limbs8} (h : WF x) :
     montVal x = FastField.toField (toFF x h) :=
   Core.montVal_eq_toField (m := PALLAS_SCALAR_CARD) h
+
+-- The constants of `VestaFq` are those of CompPoly's instance.
+example : VestaFq.modulusLimbs = _root_.Vesta.Fast.instMont64x8Field.modulusLimbs := rfl
+example : VestaFq.rModModulus = _root_.Vesta.Fast.instMont64x8Field.rModModulus := rfl
+example : VestaFq.r2ModModulus = _root_.Vesta.Fast.instMont64x8Field.r2ModModulus := rfl
+example : VestaFq.negInv = _root_.Vesta.Fast.instMont64x8Field.montgomeryNegInv := rfl
 
 /-! ### Per-operation cast lemmas -/
 
