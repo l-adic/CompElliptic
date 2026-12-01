@@ -32,9 +32,7 @@ namespace GenuineAutoParam
 /-- The certificate lives in an auto-param, so the axiom is emitted while elaborating the
 structure instance below rather than a tactic block of its own. Lean then records the auxiliary's
 end position at the start of the *next* token — past the end of the owning declaration — which is
-why ownership is decided by the auxiliary's start position. The Tonelli–Shanks data of this
-repository (`CompElliptic.Fields.Pasta.pallasBase`, `vestaBase`) is the census entry with this
-shape. -/
+why ownership is decided by the auxiliary's start position. -/
 structure Certified where
   value : Nat
   small : value < 123457 := by native_decide
@@ -172,8 +170,15 @@ reduction below inhabits `False` by bare self-reference while computing nothing 
 `.defnInfo` that is not `noncomputable`, so the kind and computability checks both pass it. Only
 the definition-safety check rejects it. The kernel independently refuses to let a safe declaration
 depend on an unsafe one, so what the check has to catch is a reduction no safe proof consumes:
-precisely a deliverable endpoint, which the census pins directly for that same reason. -/
+precisely a deliverable endpoint, which the census pins directly for that same reason. Being a
+`def` of a proposition on purpose, it draws the `defProp` warning, which is pinned here. -/
 
+/--
+warning: Definition `unsafeReduction` is a proposition; use `theorem` instead of `def`
+
+Note: This linter can be disabled with `set_option linter.defProp false`
+-/
+#guard_msgs in
 unsafe def unsafeReduction : False := unsafeReduction
 
 /-- error: MetaCheck.AxiomCheck.ComputableSafety.unsafeReduction is marked unsafe -/

@@ -11,6 +11,9 @@ import CompElliptic.Hashing.WeilSupport
 import CompElliptic.Curves.Pasta.Fast.Projective
 import CompElliptic.Curves.Pasta.Fast.Msm
 import CompElliptic.Curves.Pasta.Fast.ProjectiveMontEquiv
+import CompElliptic.Curves.Pasta.Fast.ProjectiveMontPallasEquiv
+import CompElliptic.Curves.Pasta.Fast.MsmMont
+import CompElliptic.Curves.Pasta.Fast.MsmMontPallas
 import CompElliptic.Fields.Sqrt
 import CompElliptic.Meta.AxiomCheck
 
@@ -25,16 +28,12 @@ passing silently. The declarations are grouped by trust tier:
 
 * **General theorems** rest only on `propext` / `Classical.choice` / `Quot.sound`. A quantified
   result has no independent spot-check, so it must not reach beyond Lean's standard axioms.
-* **Concrete closed facts checked by the kernel** (Pratt primality certificates) add nothing beyond
-  those same axioms: the kernel evaluates them directly, trusting only its GMP bignum arithmetic
-  (which even ordinary `decide` relies on and which axiom collection does not surface).
+* **Concrete closed facts checked by the kernel** (primality, roots of unity and the Pasta
+  generator-order witnesses) add nothing beyond those same axioms. The kernel evaluates them
+  directly using its GMP bignum arithmetic.
 * **Concrete closed facts trusting the compiler** (`native_decide`, marked `+native(...)`) each add
-  a per-declaration compiler-trust axiom. This is the whole compiler-trust surface, confined to
-  falsifiable numeric facts about the Pasta fields and curves — chiefly the order of the
-  Tonelli–Shanks roots of unity (`pallasBase`/`vestaBase`) and the two prime-order witnesses behind
-  the group orders. Each such fact is reproducible by an independent tool, so a miscompiled oracle
-  could in principle be caught by disagreement (the catch requires someone actually performing the
-  independent check).
+  a per-declaration compiler-trust axiom. The entries below name the iso-Pallas and iso-Vesta
+  order witnesses and the results that depend on them.
 
 `assert_axioms` matches a permitted `native_decide` axiom by its owning declaration — named inside
 `+native(...)` — rather than by the exact axiom name (whose tail is toolchain-dependent). The
@@ -78,20 +77,23 @@ assert_computable CompElliptic.CurveForms.ShortWeierstrass.instFintypeSWPoint +c
 assert_computable CompElliptic.Curves.Pasta.Pallas.fintypePoints +choice
 assert_computable CompElliptic.Curves.Pasta.Vesta.fintypePoints +choice
 
-/-! ## Concrete closed facts trusting the compiler (`native_decide`) -/
+/-! ## Pasta field and curve data — standard axioms only -/
 
-assert_axioms CompElliptic.Fields.Pasta.pallasBase +native(
-  CompElliptic.Fields.Pasta.pallasBase)
-assert_axioms CompElliptic.Fields.Pasta.vestaBase +native(
-  CompElliptic.Fields.Pasta.vestaBase)
-assert_axioms CompElliptic.Curves.Pasta.Pallas.q_nsmul_Gpt +native(
-  CompElliptic.Curves.Pasta.Pallas.q_nsmul_Gpt)
-assert_axioms CompElliptic.Curves.Pasta.Vesta.p_nsmul_Gpt +native(
-  CompElliptic.Curves.Pasta.Vesta.p_nsmul_Gpt)
-assert_axioms CompElliptic.Curves.Pasta.Pallas.card_eq +native(
-  CompElliptic.Curves.Pasta.Pallas.q_nsmul_Gpt)
-assert_axioms CompElliptic.Curves.Pasta.Vesta.card_eq +native(
-  CompElliptic.Curves.Pasta.Vesta.p_nsmul_Gpt)
+assert_axioms CompElliptic.Fields.Pasta.pallasBase
+assert_axioms CompElliptic.Fields.Pasta.vestaBase
+assert_axioms CompElliptic.Curves.Pasta.Pallas.q_nsmul_Gpt
+assert_axioms CompElliptic.Curves.Pasta.Vesta.p_nsmul_Gpt
+assert_axioms CompElliptic.Curves.Pasta.Pallas.card_eq
+assert_axioms CompElliptic.Curves.Pasta.Vesta.card_eq
+assert_axioms CompElliptic.Curves.Pasta.Pallas.isOdd_zeroRepaired_mapToCurve
+assert_axioms CompElliptic.Curves.Pasta.Vesta.isOdd_zeroRepaired_mapToCurve
+assert_axioms CompElliptic.Curves.Pasta.Pallas.norm_charSum_mapToCurve_sub_zeroRepaired
+assert_axioms CompElliptic.Curves.Pasta.Vesta.norm_charSum_mapToCurve_sub_zeroRepaired
+assert_axioms CompElliptic.Curves.Pasta.Pallas.mapHashOutputsToCurve_eq
+assert_axioms CompElliptic.Curves.Pasta.Vesta.mapHashOutputsToCurve_eq
+
+/-! ## Iso-curve order witnesses and dependent results -/
+
 assert_axioms CompElliptic.Curves.Pasta.Pallas.q_nsmul_isoGpt +native(
   CompElliptic.Curves.Pasta.Pallas.q_nsmul_isoGpt)
 assert_axioms CompElliptic.Curves.Pasta.Vesta.p_nsmul_isoGpt +native(
@@ -101,38 +103,22 @@ assert_axioms CompElliptic.Curves.Pasta.Pallas.iso_card_eq +native(
 assert_axioms CompElliptic.Curves.Pasta.Vesta.iso_card_eq +native(
   CompElliptic.Curves.Pasta.Vesta.p_nsmul_isoGpt)
 assert_axioms CompElliptic.Curves.Pasta.Pallas.iso_map_bijective +native(
-  CompElliptic.Curves.Pasta.Pallas.q_nsmul_isoGpt,
-  CompElliptic.Curves.Pasta.Pallas.q_nsmul_Gpt)
+  CompElliptic.Curves.Pasta.Pallas.q_nsmul_isoGpt)
 assert_axioms CompElliptic.Curves.Pasta.Vesta.iso_map_bijective +native(
-  CompElliptic.Curves.Pasta.Vesta.p_nsmul_isoGpt,
-  CompElliptic.Curves.Pasta.Vesta.p_nsmul_Gpt)
-assert_axioms CompElliptic.Curves.Pasta.Pallas.isOdd_zeroRepaired_mapToCurve +native(
-  CompElliptic.Fields.Pasta.pallasBase)
-assert_axioms CompElliptic.Curves.Pasta.Vesta.isOdd_zeroRepaired_mapToCurve +native(
-  CompElliptic.Fields.Pasta.vestaBase)
-assert_axioms CompElliptic.Curves.Pasta.Pallas.norm_charSum_mapToCurve_sub_zeroRepaired +native(
-  CompElliptic.Fields.Pasta.pallasBase)
-assert_axioms CompElliptic.Curves.Pasta.Vesta.norm_charSum_mapToCurve_sub_zeroRepaired +native(
-  CompElliptic.Fields.Pasta.vestaBase)
+  CompElliptic.Curves.Pasta.Vesta.p_nsmul_isoGpt)
 assert_axioms CompElliptic.Curves.Pasta.Pallas.card_mapToCurve_fibre_le +native(
-  CompElliptic.Fields.Pasta.pallasBase,
-  CompElliptic.Curves.Pasta.Pallas.q_nsmul_Gpt,
   CompElliptic.Curves.Pasta.Pallas.q_nsmul_isoGpt)
 assert_axioms CompElliptic.Curves.Pasta.Vesta.card_mapToCurve_fibre_le +native(
-  CompElliptic.Fields.Pasta.vestaBase,
-  CompElliptic.Curves.Pasta.Vesta.p_nsmul_Gpt,
   CompElliptic.Curves.Pasta.Vesta.p_nsmul_isoGpt)
-assert_axioms CompElliptic.Curves.Pasta.Pallas.mapHashOutputsToCurve_eq +native(
-  CompElliptic.Fields.Pasta.pallasBase)
-assert_axioms CompElliptic.Curves.Pasta.Vesta.mapHashOutputsToCurve_eq +native(
-  CompElliptic.Fields.Pasta.vestaBase)
 
-/-! ## Fast Vesta arithmetic — proven against the affine group law, standard axioms only
+/-! ## Fast Pasta arithmetic — proven against the affine group law, standard axioms only
 
 The fast tier's headline correctness theorems: the RCB projective addition is the affine
 group law (`toAffine_padd`), the projective scalar ladder and the windowed Pippenger MSM
 compute the operations they replace, the raw-`ℕ` spelling is `padd`, and the Montgomery
-kernel computes the same schedules. Completeness routes through `no_onCurve_y_zero`
+kernels of Vesta and Pallas compute the same schedules. On affine points and arbitrary natural
+scalars, the Montgomery MSMs (`msmMont`) are the naive sum; the scalars are reduced modulo the order
+of the group, by its unconditional `card_eq`. Completeness routes through `no_onCurve_y_zero`
 (a kernel `decide`), so nothing here reaches `native_decide`. -/
 
 assert_axioms CompElliptic.Curves.Pasta.Fast.Projective.PVes.toAffine_padd
@@ -142,6 +128,10 @@ assert_axioms CompElliptic.Curves.Pasta.Fast.Msm.pippengerFastPar_eq_msm
 assert_axioms CompElliptic.Curves.Pasta.Fast.Msm.commitLagrangeFastWith_eq
 assert_axioms CompElliptic.Curves.Pasta.Fast.ProjectiveMont.pnsmulM_spec
 assert_axioms CompElliptic.Curves.Pasta.Fast.ProjectiveMont.msmM_spec
+assert_axioms CompElliptic.Curves.Pasta.Fast.ProjectiveMontPallas.pnsmulM_spec
+assert_axioms CompElliptic.Curves.Pasta.Fast.ProjectiveMontPallas.msmM_spec
+assert_axioms CompElliptic.Curves.Pasta.Fast.MsmMont.msmMont_eq_msm
+assert_axioms CompElliptic.Curves.Pasta.Fast.MsmMontPallas.msmMont_eq_msm
 
 /-! ## The Weil-derivation design doc's citations
 
@@ -154,15 +144,15 @@ take `assert_axioms` like the theorems and `Prop`-shaped definitions. -/
 /-! ### The abscissae, branch covers, and models (`Hashing/BranchCovers.lean`,
 `Hashing/FibreBound.lean`, `Hashing/SimplifiedSWU.lean`, `Hashing/SignedLift.lean`) -/
 
-assert_computable CompElliptic.Hashing.SSWUParams.x1
-assert_computable CompElliptic.Hashing.SSWUParams.x2
-assert_computable CompElliptic.Hashing.SSWUParams.phiCore
-assert_computable CompElliptic.Hashing.SSWUParams.twist1
-assert_computable CompElliptic.Hashing.SSWUParams.twist2
-assert_computable CompElliptic.Hashing.SSWUParams.model1
-assert_computable CompElliptic.Hashing.SSWUParams.model2
-assert_computable CompElliptic.Hashing.SSWUParams.scale1
-assert_computable CompElliptic.Hashing.SSWUParams.scale2
+assert_computable CompElliptic.Hashing.SSWUParams.x1 +choice
+assert_computable CompElliptic.Hashing.SSWUParams.x2 +choice
+assert_computable CompElliptic.Hashing.SSWUParams.phiCore +choice
+assert_computable CompElliptic.Hashing.SSWUParams.twist1 +choice
+assert_computable CompElliptic.Hashing.SSWUParams.twist2 +choice
+assert_computable CompElliptic.Hashing.SSWUParams.model1 +choice
+assert_computable CompElliptic.Hashing.SSWUParams.model2 +choice
+assert_computable CompElliptic.Hashing.SSWUParams.scale1 +choice
+assert_computable CompElliptic.Hashing.SSWUParams.scale2 +choice
 assert_computable CompElliptic.Hashing.sgn0
 assert_axioms CompElliptic.Hashing.SSWUParams.map_neg
 assert_axioms CompElliptic.Hashing.SSWUParams.Zuu_add_one_ne_zero
@@ -258,17 +248,11 @@ assert_axioms CompElliptic.Hashing.sum_abs_prob_dev_transport_le
 
 /-! ### The deployed instances (`Hashing/PastaSSWU.lean`) -/
 
-assert_computable CompElliptic.Curves.Pasta.Pallas.mapToCurve +choice +native(
-  CompElliptic.Fields.Pasta.pallasBase)
-assert_computable CompElliptic.Curves.Pasta.Vesta.mapToCurve +choice +native(
-  CompElliptic.Fields.Pasta.vestaBase)
+assert_computable CompElliptic.Curves.Pasta.Pallas.mapToCurve +choice
+assert_computable CompElliptic.Curves.Pasta.Vesta.mapToCurve +choice
 assert_axioms CompElliptic.Curves.Pasta.Pallas.neg_AB_not_isSquare
 assert_axioms CompElliptic.Curves.Pasta.Vesta.neg_AB_not_isSquare
 assert_axioms CompElliptic.Curves.Pasta.Pallas.weilBounded_zeroRepaired_mapToCurve +native(
-  CompElliptic.Fields.Pasta.pallasBase,
-  CompElliptic.Curves.Pasta.Pallas.q_nsmul_Gpt,
   CompElliptic.Curves.Pasta.Pallas.q_nsmul_isoGpt)
 assert_axioms CompElliptic.Curves.Pasta.Vesta.weilBounded_zeroRepaired_mapToCurve +native(
-  CompElliptic.Fields.Pasta.vestaBase,
-  CompElliptic.Curves.Pasta.Vesta.p_nsmul_Gpt,
   CompElliptic.Curves.Pasta.Vesta.p_nsmul_isoGpt)

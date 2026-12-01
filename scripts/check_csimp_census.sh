@@ -21,12 +21,13 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# Every "csimp" line in the library (the census file itself included: a csimp
-# declared there is enforced like any other, and its comments follow the same
-# quoting rule). `MetaCheck/` is excluded: it holds forged declarations that
+# Every "csimp" line in the library and in `MsmTest/` and `MsmExe/` (the
+# census file itself included: a csimp declared there is enforced like any
+# other, and its comments follow the same quoting rule). `MetaCheck/` is
+# excluded: it holds forged declarations that
 # exercise the rejection paths of the census macros themselves; censusing those
 # would assert the very axiom set a fixture exists to be rejected for.
-matches=$(find CompElliptic CompElliptic.lean FastFieldNative.lean -name '*.lean' -print0 \
+matches=$(find CompElliptic MsmTest MsmExe CompElliptic.lean FastFieldNative.lean -name '*.lean' -print0 \
   | xargs -0 grep -n "csimp" /dev/null || true)
 
 # Census entries that actually run, by final name component. Any census file
@@ -38,7 +39,7 @@ matches=$(find CompElliptic CompElliptic.lean FastFieldNative.lean -name '*.lean
 # coverage. They sit at column 0 like real entries -- the wrapper is the
 # preceding line -- and the rejection fixtures are full of them, so an
 # expected-to-fail entry would otherwise satisfy this check.
-censused=$(find CompElliptic MetaCheck -name "*.lean" -print0 | xargs -0 awk '
+censused=$(find CompElliptic MetaCheck MsmTest MsmExe -name "*.lean" -print0 | xargs -0 awk '
   FNR == 1 { prev = "" }
   /^assert_axioms / && prev !~ /^#guard_msgs/ { sub(/.*\./, "", $2); print $2 }
   { prev = $0 }
