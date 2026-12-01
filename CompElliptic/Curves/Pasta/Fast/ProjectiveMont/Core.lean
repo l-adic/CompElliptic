@@ -4,7 +4,7 @@ Released under the Apache License, Version 2.0, or the MIT license, at your opti
 as described in the files LICENSE-APACHE and LICENSE-MIT.
 Authors: Gregor Mitscha-Baude
 -/
-import CompElliptic.Vendor.CompPoly.Montgomery.Native64x8Field
+import CompPoly.Fields.Montgomery.Native64x8Field
 import CompElliptic.Curves.Pasta.Fast.MsmProj.Core
 
 /-!
@@ -17,7 +17,7 @@ two modules). Each Pasta curve instantiates it (Vesta in `ProjectiveMontEquiv.le
 `ProjectiveMontPallasEquiv.lean`). There are two generic layers.
 
 * **Field.** For any `Mont64x8Field m`, the limb operations compute the operations of `ZMod m` under
-  `montVal` on well-formed residues (`WF`). This is the vendored `FastField.toField`, read off raw
+  `montVal` on well-formed residues (`WF`). This is CompPoly's `FastField.toField`, read off raw
   limbs. A curve's monomorphic entry points (`VestaFq.add`, `PallasFq.add`, …) unfold to these
   operations, so each curve states its field lemmas as instances.
 * **Schedules.** `Kernel F` is a type of points with an identity and an addition that read as those
@@ -96,8 +96,15 @@ private def toFF (x : Limbs8) (h : WF m x) : FastField m := ⟨x, h⟩
 
 theorem montVal_eq_toField {x : Limbs8} (h : WF m x) :
     montVal m x = FastField.toField (toFF x h) := by
-  rw [montVal]
-  exact (FastField.toField_eq (toFF x h)).symm
+  have hmod := (mul_spec _ _ x Limbs8.one P.modulusLimbs_bounded h.1 Limbs8.one_bounded
+    P.montgomeryNegInv_lt Mont64x8Field.negInv_mul_q
+    (by rw [Mont64x8Field.q_toNat]; exact h.2)).2.2
+  rw [Mont64x8Field.q_toNat, Limbs8.one_toNat, Nat.mul_one] at hmod
+  have hcast := (ZMod.natCast_eq_natCast_iff _ _ _).2 hmod
+  rw [Nat.cast_mul] at hcast
+  rw [montVal, ← hcast, mul_comm ((2 ^ 256 : ℕ) : ZMod m), mul_assoc,
+    mul_inv_cancel₀ Mont64x8Field.r_ne_zero, mul_one]
+  rfl
 
 /-! ### Per-operation cast lemmas -/
 

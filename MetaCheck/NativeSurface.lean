@@ -82,7 +82,7 @@ assert_axioms MetaCheck.NativeSurface.sealedMatch +native(
 The auxiliary axiom records the term as the *kernel* sees it, and `@[csimp]` replaces a constant
 wholesale in compiled code — so the certificate below runs `csimpFast` where its own statement says
 `csimpSlow`, and a walk of the statement alone would never reach `hiddenBehindCsimp`. This is the
-routing the fast lane anticipates: `CompElliptic.Curves.Pasta.Fast.Projective` keeps the proven
+routing the fast arithmetic anticipates: `CompElliptic.Curves.Pasta.Fast.Projective` keeps the proven
 equality `padd_eq_paddFast` for a future registration, and the replacement target's cone is where
 a `partial` would sit unnoticed.
 

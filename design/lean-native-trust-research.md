@@ -392,6 +392,10 @@ generator; at v4.30.0 the lowering is `ToIR.lean`, written in Lean.
 
 ## Appendix C: Lake and the precompiled lane in practice (observed, this repository)
 
+This appendix records experiments with the `FastFieldNative` library, which this repository no longer
+has: no library here sets `precompileModules`. The script `check_native_optin.py`, which enforced the
+invariant described below, went with it, and the invariant is no longer enforced.
+
 Empirical findings on Lean/Lake v4.30.0, from experiments in this repository:
 
 - **The default build emits and loads the lane dylib.** Plain `lake build` (default

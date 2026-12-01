@@ -27,7 +27,7 @@ cd "$(dirname "$0")/.."
 # excluded: it holds forged declarations that
 # exercise the rejection paths of the census macros themselves; censusing those
 # would assert the very axiom set a fixture exists to be rejected for.
-matches=$(find CompElliptic MsmTest MsmExe CompElliptic.lean FastFieldNative.lean -name '*.lean' -print0 \
+matches=$(find CompElliptic MsmTest MsmExe CompElliptic.lean -name '*.lean' -print0 \
   | xargs -0 grep -n "csimp" /dev/null || true)
 
 # Census entries that actually run, by final name component. Any census file

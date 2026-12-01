@@ -14,8 +14,8 @@ the naive sum. This executable compares the two as they are compiled, which no t
 on random terms, and on the cases at the edges of the conversions. It exits with 1 if one of them
 disagrees.
 
-Run it with `lake exe msm-check [seed]`. It is an executable rather than a `#guard`, so that no
-build runs the natively compiled limbs.
+Run it with `lake exe msm-check [seed]`. It is an executable rather than a `#guard`, so that
+it runs compiled: the interpreter is slow on the limbs.
 -/
 
 namespace MsmTest

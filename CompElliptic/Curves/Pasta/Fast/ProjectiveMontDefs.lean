@@ -4,16 +4,15 @@ Released under the Apache License, Version 2.0, or the MIT license, at your opti
 as described in the files LICENSE-APACHE and LICENSE-MIT.
 Authors: Gregor Mitscha-Baude
 -/
-import CompElliptic.Vendor.CompPoly.Montgomery.Native64x8Defs
+import CompElliptic.Curves.Pasta.Fast.PastaFq
 
 /-!
-# Vesta projective point arithmetic over Montgomery limbs: runtime definitions (core-only)
+# Vesta projective point arithmetic over Montgomery limbs: runtime definitions
 
 The projective Vesta arithmetic of `CompElliptic.Curves.Pasta.Fast.Projective` and the Pippenger
 schedules of `CompElliptic.Curves.Pasta.Fast.MsmProj`, transcribed operation for operation onto
-eight-limb Montgomery residues so that they can be native-compiled (the `FastFieldNative` lane in
-the lakefile — hence no imports beyond Lean core, and no proofs here). Every operation is proven
-to compute its `𝔽_q`-valued counterpart in `CompElliptic.Curves.Pasta.Fast.ProjectiveMontEquiv`,
+eight-limb Montgomery residues, for compiled code; there are no proofs here. Every operation is
+proven to compute its `𝔽_q`-valued counterpart in `CompElliptic.Curves.Pasta.Fast.ProjectiveMontEquiv`,
 the schedules through the generic proof of `CompElliptic.Curves.Pasta.Fast.ProjectiveMont.Core`.
 
 The `Fast` interfaces are provisional: they are not guaranteed to remain public, and
@@ -23,7 +22,7 @@ may be folded into the existing API or otherwise changed incompatibly.
 namespace CompElliptic.Curves.Pasta.Fast.ProjectiveMont
 
 open Montgomery.Native64x8 (Limbs8)
-open Montgomery.Native64x8.VestaFq
+open CompElliptic.Curves.Pasta.Fast.VestaFq
 
 /-- A projective point in `(X : Y : Z)` coordinates, each coordinate an eight-limb Montgomery
 residue of the Vesta base field. -/

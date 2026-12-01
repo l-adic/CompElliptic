@@ -13,8 +13,8 @@ Computable elliptic-curve abstractions, built in the style of (and on top of) Co
 
 This module is currently only a build smoke test: it confirms that the toolchain, Mathlib
 (pulled in transitively via CompPoly), and CompPoly itself all resolve and compile together,
-and that CompPoly's computable prime-field machinery — the template we will follow for the
-Pasta base/scalar fields — is usable here.
+and that CompPoly's computable prime-field machinery, which the Pasta base and scalar fields
+are taken from, is usable here.
 -/
 
 namespace CompElliptic

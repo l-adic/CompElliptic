@@ -12,12 +12,11 @@ autoImplicit = false
 # always agree on the toolchain and Mathlib revision.
 [[require]]
 name = "CompPoly"
-git = "https://github.com/Verified-zkEVM/CompPoly.git"
-rev = "afb9b1363984a70f10e24bd597f6ff40ebc8afbb"
+git = "https://github.com/Verified-zkEVM/CompPoly"
+rev = "c72a765272497b4c52201be11be47af5718c7488"
 
-# The glob ("CompElliptic.*" = the module and all submodules) covers modules the root
-# `CompElliptic.lean` deliberately does not import: the fast arithmetic and its vendored
-# field are opt-in, so that `import CompElliptic` stays free of the precompiled lane below.
+# The glob ("CompElliptic.*" = the module and all submodules) also covers the modules that the root
+# `CompElliptic.lean` does not reach.
 [[lean_lib]]
 name = "CompElliptic"
 globs = ["CompElliptic.*"]
@@ -25,26 +24,11 @@ globs = ["CompElliptic.*"]
 # Regression-test-only declarations for `CompElliptic.Meta.AxiomCheck`: forged axioms and
 # doctored compiled bodies exercising the census's rejection paths. A separate library outside
 # `CompElliptic/`, so they never enter the production import graph and the source-level sweeps
-# (`scripts/check_csimp_census.sh`, `scripts/check_native_optin.py`) do not scan them; a default
-# target, so a plain `lake build` still runs the regression checks.
+# (`scripts/check_csimp_census.sh`) do not scan them; a default target, so a plain `lake build` still
+# runs the regression checks.
 [[lean_lib]]
 name = "MetaCheck"
 globs = ["MetaCheck.+"]
-
-# Native-compiles the Montgomery arithmetic, which is meant to be run (`#eval`, `native_decide`),
-# not only proven about. Every module here must import nothing outside Lean core: codegen runs over
-# the whole import closure, so one mathlib-side import silently makes the build enormous -- hence
-# the definitions/proofs split, and `scripts/check_native_lane.sh`. `FastFieldNative.lean` exists
-# only because Lean derives a dynlib's `initialize_...` symbol from the library name.
-[[lean_lib]]
-name = "FastFieldNative"
-precompileModules = true
-globs = [
-  "FastFieldNative",
-  "CompElliptic.Vendor.CompPoly.Montgomery.Native64x8Defs",
-  "CompElliptic.Curves.Pasta.Fast.ProjectiveMontDefs",
-  "CompElliptic.Curves.Pasta.Fast.ProjectiveMontPallasDefs",
-]
 
 # The Montgomery MSMs, compiled: a check against the naive sum (`lake exe msm-check`) and timings
 # (`lake exe msm-bench`). Nothing in `CompElliptic` imports them. Each `main` is in a module of its

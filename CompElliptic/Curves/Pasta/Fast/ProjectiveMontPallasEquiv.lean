@@ -6,7 +6,8 @@ Authors: Gregor Mitscha-Baude
 -/
 import CompElliptic.Curves.Pasta.Fast.ProjectiveMontPallasDefs
 import CompElliptic.Curves.Pasta.Fast.ProjectiveMont.Core
-import CompElliptic.Vendor.CompPoly.Montgomery.Pasta
+import CompElliptic.Curves.Pasta.Fast.PastaFq
+import CompPoly.Fields.Pasta.Fast
 import CompElliptic.Curves.Pasta.Fast.Projective
 
 /-!
@@ -45,6 +46,12 @@ open CompElliptic.Fields.Pasta (PALLAS_BASE_CARD)
 
 Every `PallasFq` entry point is the corresponding operation of `ProjectiveMont/Core.lean` on the
 nose, so each lemma is an instance of the generic one. -/
+
+-- The constants of `PallasFq` are those of CompPoly's instance.
+example : PallasFq.modulusLimbs = _root_.Pallas.Fast.instMont64x8Field.modulusLimbs := rfl
+example : PallasFq.rModModulus = _root_.Pallas.Fast.instMont64x8Field.rModModulus := rfl
+example : PallasFq.r2ModModulus = _root_.Pallas.Fast.instMont64x8Field.r2ModModulus := rfl
+example : PallasFq.negInv = _root_.Pallas.Fast.instMont64x8Field.montgomeryNegInv := rfl
 
 /-- A well-formed Montgomery residue: bounded limbs holding a value below `p`. -/
 abbrev WF : Limbs8 → Prop := ProjectiveMont.Core.WF PALLAS_BASE_CARD
@@ -167,7 +174,7 @@ theorem wfp_padd {p r : PM} (hp : WFP p) (hr : WFP r) : WFP (PM.padd p r) := by
 
 set_option maxRecDepth 8000 in
 /-- **The kernel's addition is the projective addition.**  Same Renes–Costello–Batina closed
-forms, evaluated on Montgomery residues with the vendored field's operations. -/
+forms, evaluated on Montgomery residues with CompPoly's field operations. -/
 theorem toPPalM_padd {p r : PM} (hp : WFP p) (hr : WFP r) :
     toPPalM (PM.padd p r) = Pallas.padd (toPPalM p) (toPPalM r) := by
   obtain ⟨hpx, hpy, hpz⟩ := hp
