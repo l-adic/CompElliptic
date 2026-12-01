@@ -14,7 +14,7 @@ A **temporary vendoring** of the [CompPoly](https://github.com/Verified-zkEVM/Co
 `fast_multilimb_fields` (commit `b3850f0`), which adds eight-limb (8 × 32-bit packed in
 `UInt64`) Montgomery arithmetic for 255-bit prime moduli next to the existing single-word
 `Montgomery/Native32*`. It is what makes `CompElliptic/Curves/Pasta/Fast/ProjectiveMontDefs.lean`
-fast enough to be worth precompiling.
+and `ProjectiveMontPallasDefs.lean` beside it fast enough to be worth precompiling.
 
 **Delete this directory** when CompElliptic's CompPoly pin moves past
 [CompPoly#258](https://github.com/Verified-zkEVM/CompPoly/pull/258) (the eight-limb Montgomery

@@ -43,4 +43,5 @@ globs = [
   "FastFieldNative",
   "CompElliptic.Vendor.CompPoly.Montgomery.Native64x8Defs",
   "CompElliptic.Curves.Pasta.Fast.ProjectiveMontDefs",
+  "CompElliptic.Curves.Pasta.Fast.ProjectiveMontPallasDefs",
 ]
