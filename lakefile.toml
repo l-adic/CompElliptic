@@ -1,6 +1,6 @@
 name = "CompElliptic"
 version = "0.1.0"
-defaultTargets = ["CompElliptic", "MetaCheck"]
+defaultTargets = ["CompElliptic", "MetaCheck", "MsmTest"]
 # The files are not written as modules, and they import Mathlib, which is.
 allowNonModules = true
 
@@ -45,3 +45,19 @@ globs = [
   "CompElliptic.Curves.Pasta.Fast.ProjectiveMontDefs",
   "CompElliptic.Curves.Pasta.Fast.ProjectiveMontPallasDefs",
 ]
+
+# The Montgomery MSMs, compiled: a check against the naive sum (`lake exe msm-check`) and timings
+# (`lake exe msm-bench`). Nothing in `CompElliptic` imports them. The library is a default target,
+# so that the modules are elaborated with everything else; the executables are not, because
+# compiling one compiles its whole import closure, Mathlib included.
+[[lean_lib]]
+name = "MsmTest"
+globs = ["MsmTest.+"]
+
+[[lean_exe]]
+name = "msm-check"
+root = "MsmTest.Check"
+
+[[lean_exe]]
+name = "msm-bench"
+root = "MsmTest.Bench"

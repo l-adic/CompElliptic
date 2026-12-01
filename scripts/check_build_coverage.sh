@@ -28,7 +28,7 @@ cd "$(dirname "$0")/.."
 # Top-level module files (the package roots, and any stray module someone adds
 # beside them) are part of the universe too — hardcoding the known roots would
 # leave a stray top-level module invisible to the check.
-{ find CompElliptic MetaCheck -name '*.lean' -print
+{ find CompElliptic MetaCheck MsmTest -name '*.lean' -print
   find . -maxdepth 1 -name '*.lean' -print | sed 's|^\./||'; } | sort | awk '
   # The found files arrive on stdin as a LIST; they become awk input files via ARGV,
   # so FILENAME-based dispatch below sees each one. Lean module paths contain no
