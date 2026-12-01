@@ -17,10 +17,7 @@
 #   * `"A.B.*"` selects A.B and all submodules;
 #   * a `lean_lib` with no `globs` field defaults to its root module (`Glob.one name`);
 #   * a default target that is no library or executable selects the module of that name.
-# The counted targets are `defaultTargets` plus the `FastFieldNative` lane: the lane is
-# deliberately outside `defaultTargets` (precompilation over its import closure is
-# expensive, so building it is opt-in), and its own invariants are enforced by
-# `scripts/check_native_lane.sh` and `scripts/check_native_optin.py`.
+# The counted targets are `defaultTargets`.
 #
 # `find` rather than `git ls-files`: a not-yet-staged module is still checked. Run from
 # the repository root; exits non-zero on violation.
@@ -39,8 +36,6 @@ cd "$(dirname "$0")/.."
     nuniv = 0
     ARGV[ARGC++] = "lakefile.toml"
     while ((getline f < "/dev/stdin") > 0) ARGV[ARGC++] = f
-    # The opt-in precompiled lane counts as a covered target; see the header.
-    targets["FastFieldNative"] = 1
   }
 
   # ── lakefile.toml: defaultTargets and each [[lean_lib]] name/globs ──────────

@@ -101,23 +101,13 @@ uses of `@[csimp]` — but we anyway check that if such were added, each replace
 its own `assert_axioms` entry in `CompElliptic/TrustBoundary.lean`, preventing "axiom smuggling"
 via this route. This is enforced by `scripts/check_csimp_census.sh` in CI.
 
-Executing a check through locally compiled native code (a `precompileModules` dylib) trusts
-the C emitter, the local C toolchain, and the loader, coarse-grained and with no axiom trace —
-a larger surface than `native_decide`'s per-computation axioms. Loading the lane's dylib is
-inseparable from elaborating its proof modules, so the enforced invariant sits at the level of
-checks: no module reaching a lane module by imports may contain an evaluation-based check
-(`#eval`, `#guard`, `native_decide`) unless explicitly opted in, enforced by
-`scripts/check_native_optin.py` in CI. See `design/lean-native-trust-research.md` (Appendix C)
-for the observed Lake behaviour behind this rule.
-
-For the `@[csimp]` check, the native opt-in check, and in general, we do not attempt to guard
-against adversarial code.
+For the `@[csimp]` check, and in general, we do not attempt to guard against adversarial code.
 
 ## Status
 
 Early work in progress. Present so far:
 
-- the Pasta (Pallas/Vesta) base and scalar prime fields, with machine-verified Pratt primality
+- the Pasta (Pallas/Vesta) base and scalar prime fields, at CompPoly's primes and Pratt primality
   certificates (`CompElliptic/Fields/Pasta.lean`);
 - a computable short-Weierstrass affine group law with correct-by-construction `SWCurve` /
   `SWPoint` types — closure, commutativity, associativity, and the full `AddCommGroup (SWPoint E)`
@@ -137,8 +127,8 @@ Early work in progress. Present so far:
 - fast Pasta group arithmetic for computing with points rather than only reasoning about them —
   complete Renes–Costello–Batina projective addition, a windowed Pippenger multi-scalar
   multiplication and a scalar ladder, each proven to compute the affine group operation it replaces,
-  together with natively compilable Montgomery-limb kernels for Vesta and Pallas proven against them
-  (`CompElliptic/Curves/Pasta/Fast/`, not imported by `CompElliptic.lean`). These interfaces are
+  together with Montgomery-limb kernels for Vesta and Pallas, for compiled code, proven against them
+  (`CompElliptic/Curves/Pasta/Fast/`). These interfaces are
   provisional: they are not guaranteed to remain public, and may be folded into the existing API
   or otherwise changed incompatibly.
 

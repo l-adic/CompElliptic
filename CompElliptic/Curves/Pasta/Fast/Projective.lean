@@ -208,10 +208,9 @@ def paddFast (P Q : PVes) : PVes :=
 `native_decide` tier, library calls execute through interpreted IR, where this raw-`ℕ`
 spelling measured ~17× SLOWER than the typeclass path it replaces (1.5 ms vs 85 µs per
 add — many small interpreted steps lose to few boxed GMP calls; the same effect that
-makes interpreted Montgomery a 40× regression). The equality is kept for the compiled
-tier: once the fast-field lib ships precompiled (`precompileModules` dylib), registering
-this `@[csimp]` (or the Montgomery successor) makes every compiled call site (including
-`native_decide` auxiliaries) run the fused raw-`ℕ` form. -/
+makes interpreted Montgomery a 40× regression). The equality is kept for compiled code:
+registering this `@[csimp]` (or the Montgomery successor) would make every compiled call site
+run the fused raw-`ℕ` form. -/
 theorem padd_eq_paddFast : @padd = @paddFast := by
   funext P Q
   simp only [padd, Core.PPoint.padd, paddFast, Core.PPoint.mk.injEq]

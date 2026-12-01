@@ -6,7 +6,7 @@ Authors: Gregor Mitscha-Baude
 -/
 import CompElliptic.Curves.Pasta.Fast.ProjectiveMontDefs
 import CompElliptic.Curves.Pasta.Fast.ProjectiveMont.Core
-import CompElliptic.Vendor.CompPoly.Montgomery.Pasta
+import CompElliptic.Curves.Pasta.Fast.PastaFq
 import CompElliptic.Curves.Pasta.Fast.MsmProj
 
 /-!
@@ -15,7 +15,7 @@ import CompElliptic.Curves.Pasta.Fast.MsmProj
 `CompElliptic.Curves.Pasta.Fast.ProjectiveMontDefs` transcribes the projective Vesta arithmetic
 onto eight-limb Montgomery residues; this module proves that the transcription computes the
 statement-surface functions of `Projective.lean` / `MsmProj.lean`.  There are two tiers, not
-three: the bridge is the coordinatewise `montVal`, which is the vendored field's ring isomorphism
+three: the bridge is the coordinatewise `montVal`, which is CompPoly's ring isomorphism
 `FastField.toField` read off raw limbs, correct on well-formed residues (`WF`).
 
 `toPVesM_padd` is the one commuting square of substance — the ~40 field operations of the
@@ -54,7 +54,7 @@ local notation "Fq" => CompElliptic.Curves.Pasta.Fast.Projective.Fq
 /-! ## The field level
 
 Every `VestaFq` entry point is the corresponding `FastField` operation on the nose, so the whole
-field tier is `rfl`-transport into the vendored proofs. -/
+field tier is `rfl`-transport into CompPoly's proofs. -/
 
 /-- A well-formed Montgomery residue: bounded limbs holding a value below `q`.  This is exactly
 the carrier property of `Montgomery.Native64x8.FastField PALLAS_SCALAR_CARD`. -/
@@ -193,7 +193,7 @@ theorem wfp_padd {p r : PM} (hp : WFP p) (hr : WFP r) : WFP (PM.padd p r) := by
 
 set_option maxRecDepth 8000 in
 /-- **The kernel's addition is the projective addition.**  Same Renes–Costello–Batina closed
-forms, evaluated on Montgomery residues with the vendored field's operations. -/
+forms, evaluated on Montgomery residues with CompPoly's field operations. -/
 theorem toPVesM_padd {p r : PM} (hp : WFP p) (hr : WFP r) :
     toPVesM (PM.padd p r) = PVes.padd (toPVesM p) (toPVesM r) := by
   obtain ⟨hpx, hpy, hpz⟩ := hp

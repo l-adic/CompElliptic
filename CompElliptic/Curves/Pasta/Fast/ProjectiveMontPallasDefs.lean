@@ -4,16 +4,15 @@ Released under the Apache License, Version 2.0, or the MIT license, at your opti
 as described in the files LICENSE-APACHE and LICENSE-MIT.
 Authors: Gregor Mitscha-Baude
 -/
-import CompElliptic.Vendor.CompPoly.Montgomery.Native64x8Defs
+import CompElliptic.Curves.Pasta.Fast.PastaFq
 
 /-!
-# Pallas projective point arithmetic over Montgomery limbs: runtime definitions (core-only)
+# Pallas projective point arithmetic over Montgomery limbs: runtime definitions
 
 The Pallas counterpart of `CompElliptic.Curves.Pasta.Fast.ProjectiveMontDefs`: the projective
 Pallas arithmetic of `CompElliptic.Curves.Pasta.Fast.Projective` and the Pippenger schedules of
 `CompElliptic.Curves.Pasta.Fast.MsmProjPallas`, transcribed operation for operation onto eight-limb
-Montgomery residues so that they can be native-compiled (the `FastFieldNative` lane in the
-lakefile — hence no imports beyond Lean core, and no proofs here). Every operation is proven to
+Montgomery residues, for compiled code; there are no proofs here. Every operation is proven to
 compute its `𝔽_p`-valued counterpart in `CompElliptic.Curves.Pasta.Fast.ProjectiveMontPallasEquiv`,
 the schedules through the generic proof of `CompElliptic.Curves.Pasta.Fast.ProjectiveMont.Core`.
 
@@ -28,7 +27,7 @@ may be folded into the existing API or otherwise changed incompatibly.
 namespace CompElliptic.Curves.Pasta.Fast.ProjectiveMontPallas
 
 open Montgomery.Native64x8 (Limbs8)
-open Montgomery.Native64x8.PallasFq
+open CompElliptic.Curves.Pasta.Fast.PallasFq
 
 /-- A projective point in `(X : Y : Z)` coordinates, each coordinate an eight-limb Montgomery
 residue of the Pallas base field. -/
