@@ -11,6 +11,9 @@ import CompElliptic.Hashing.WeilSupport
 import CompElliptic.Curves.Pasta.Fast.Projective
 import CompElliptic.Curves.Pasta.Fast.Msm
 import CompElliptic.Curves.Pasta.Fast.ProjectiveMontEquiv
+import CompElliptic.Curves.Pasta.Fast.ProjectiveMontPallasEquiv
+import CompElliptic.Curves.Pasta.Fast.MsmMont
+import CompElliptic.Curves.Pasta.Fast.MsmMontPallas
 import CompElliptic.Fields.Sqrt
 import CompElliptic.Meta.AxiomCheck
 
@@ -108,12 +111,14 @@ assert_axioms CompElliptic.Curves.Pasta.Pallas.card_mapToCurve_fibre_le +native(
 assert_axioms CompElliptic.Curves.Pasta.Vesta.card_mapToCurve_fibre_le +native(
   CompElliptic.Curves.Pasta.Vesta.p_nsmul_isoGpt)
 
-/-! ## Fast Vesta arithmetic — proven against the affine group law, standard axioms only
+/-! ## Fast Pasta arithmetic — proven against the affine group law, standard axioms only
 
 The fast tier's headline correctness theorems: the RCB projective addition is the affine
 group law (`toAffine_padd`), the projective scalar ladder and the windowed Pippenger MSM
 compute the operations they replace, the raw-`ℕ` spelling is `padd`, and the Montgomery
-kernel computes the same schedules. Completeness routes through `no_onCurve_y_zero`
+kernels of Vesta and Pallas compute the same schedules. On affine points and arbitrary natural
+scalars, the Montgomery MSMs (`msmMont`) are the naive sum; the scalars are reduced modulo the order
+of the group, by its unconditional `card_eq`. Completeness routes through `no_onCurve_y_zero`
 (a kernel `decide`), so nothing here reaches `native_decide`. -/
 
 assert_axioms CompElliptic.Curves.Pasta.Fast.Projective.PVes.toAffine_padd
@@ -123,6 +128,10 @@ assert_axioms CompElliptic.Curves.Pasta.Fast.Msm.pippengerFastPar_eq_msm
 assert_axioms CompElliptic.Curves.Pasta.Fast.Msm.commitLagrangeFastWith_eq
 assert_axioms CompElliptic.Curves.Pasta.Fast.ProjectiveMont.pnsmulM_spec
 assert_axioms CompElliptic.Curves.Pasta.Fast.ProjectiveMont.msmM_spec
+assert_axioms CompElliptic.Curves.Pasta.Fast.ProjectiveMontPallas.pnsmulM_spec
+assert_axioms CompElliptic.Curves.Pasta.Fast.ProjectiveMontPallas.msmM_spec
+assert_axioms CompElliptic.Curves.Pasta.Fast.MsmMont.msmMont_eq_msm
+assert_axioms CompElliptic.Curves.Pasta.Fast.MsmMontPallas.msmMont_eq_msm
 
 /-! ## The Weil-derivation design doc's citations
 
