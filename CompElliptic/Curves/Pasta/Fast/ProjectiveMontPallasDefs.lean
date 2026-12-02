@@ -11,7 +11,7 @@ import CompElliptic.Curves.Pasta.Fast.PastaFq
 
 The Pallas counterpart of `CompElliptic.Curves.Pasta.Fast.ProjectiveMontDefs`: the projective
 Pallas arithmetic of `CompElliptic.Curves.Pasta.Fast.Projective` and the Pippenger schedules of
-`CompElliptic.Curves.Pasta.Fast.MsmProjPallas`, transcribed operation for operation onto eight-limb
+`CompElliptic.Curves.Pasta.Fast.MsmProjPallas`, transcribed operation for operation onto four-limb
 Montgomery residues, for compiled code; there are no proofs here. Every operation is proven to
 compute its `𝔽_p`-valued counterpart in `CompElliptic.Curves.Pasta.Fast.ProjectiveMontPallasEquiv`,
 the schedules through the generic proof of `CompElliptic.Curves.Pasta.Fast.ProjectiveMont.Core`.
@@ -26,18 +26,18 @@ may be folded into the existing API or otherwise changed incompatibly.
 
 namespace CompElliptic.Curves.Pasta.Fast.ProjectiveMontPallas
 
-open Montgomery.Native64x8 (Limbs8)
+open Montgomery.Native64x4 (Limbs4)
 open CompElliptic.Curves.Pasta.Fast.PallasFq
 
-/-- A projective point in `(X : Y : Z)` coordinates, each coordinate an eight-limb Montgomery
+/-- A projective point in `(X : Y : Z)` coordinates, each coordinate a four-limb Montgomery
 residue of the Pallas base field. -/
 structure PM where
   /-- The `X` coordinate. -/
-  X : Limbs8
+  X : Limbs4
   /-- The `Y` coordinate. -/
-  Y : Limbs8
+  Y : Limbs4
   /-- The `Z` coordinate. -/
-  Z : Limbs8
+  Z : Limbs4
 deriving DecidableEq
 
 namespace PM
@@ -46,15 +46,15 @@ namespace PM
 instance : Inhabited PM := ⟨⟨zero, one, zero⟩⟩
 
 /-- The Montgomery residue of `3`. -/
-def c3 : Limbs8 := ofNat 3
+def c3 : Limbs4 := ofNat 3
 /-- The Montgomery residue of `15` (`b3 = 3b` for Pallas). -/
-def c15 : Limbs8 := ofNat 15
+def c15 : Limbs4 := ofNat 15
 /-- The Montgomery residue of `30`. -/
-def c30 : Limbs8 := ofNat 30
+def c30 : Limbs4 := ofNat 30
 /-- The Montgomery residue of `45`. -/
-def c45 : Limbs8 := ofNat 45
+def c45 : Limbs4 := ofNat 45
 /-- The Montgomery residue of `225`. -/
-def c225 : Limbs8 := ofNat 225
+def c225 : Limbs4 := ofNat 225
 
 /-- Renes–Costello–Batina complete addition (`add-2015-rcb`, `a = 0`, `b3 = 15`), on
 Montgomery limbs. -/

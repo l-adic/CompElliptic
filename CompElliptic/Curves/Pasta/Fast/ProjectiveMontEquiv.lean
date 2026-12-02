@@ -14,7 +14,7 @@ import CompElliptic.Curves.Pasta.Fast.MsmProj
 # The Montgomery kernel is the proven projective arithmetic
 
 `CompElliptic.Curves.Pasta.Fast.ProjectiveMontDefs` transcribes the projective Vesta arithmetic
-onto eight-limb Montgomery residues; this module proves that the transcription computes the
+onto four-limb Montgomery residues; this module proves that the transcription computes the
 statement-surface functions of `Projective.lean` / `MsmProj.lean`.  There are two tiers, not
 three: the bridge is the coordinatewise `montVal`, which is CompPoly's ring isomorphism
 `FastField.toField` read off raw limbs, correct on well-formed residues (`WF`).
@@ -43,7 +43,7 @@ may be folded into the existing API or otherwise changed incompatibly.
 
 namespace CompElliptic.Curves.Pasta.Fast.ProjectiveMont
 
-open Montgomery.Native64x8
+open Montgomery.Native64x4
 open CompElliptic.Curves.Pasta.Fast
 open CompElliptic.Curves.Pasta.Fast.Projective
 open CompElliptic.Curves.Pasta.Fast.Projective.PVes
@@ -57,58 +57,58 @@ local notation "Fq" => CompElliptic.Curves.Pasta.Fast.Projective.Fq
 Every `VestaFq` entry point is the corresponding `FastField` operation on the nose, so the whole
 field tier is `rfl`-transport into CompPoly's proofs. -/
 
-/-- A well-formed Montgomery residue: bounded limbs holding a value below `q`.  This is exactly
-the carrier property of `Montgomery.Native64x8.FastField PALLAS_SCALAR_CARD`. -/
-def WF (x : Limbs8) : Prop := x.Bounded ∧ x.toNat < PALLAS_SCALAR_CARD
+/-- A well-formed Montgomery residue: limbs holding a value below `q`.  This is exactly the
+carrier property of `Montgomery.Native64x4.FastField PALLAS_SCALAR_CARD`. -/
+def WF (x : Limbs4) : Prop := x.toNat < PALLAS_SCALAR_CARD
 
 /-- The field value of a Montgomery residue: the residue divided by the radix `R = 2 ^ 256`. -/
-def montVal (x : Limbs8) : Fq := (x.toNat : Fq) * ((2 ^ 256 : ℕ) : Fq)⁻¹
+def montVal (x : Limbs4) : Fq := (x.toNat : Fq) * ((2 ^ 256 : ℕ) : Fq)⁻¹
 
 /-- A well-formed residue, packaged as an element of the proven fast field. -/
-private def toFF (x : Limbs8) (h : WF x) : FastField PALLAS_SCALAR_CARD := ⟨x, h⟩
+private def toFF (x : Limbs4) (h : WF x) : FastField PALLAS_SCALAR_CARD := ⟨x, h⟩
 
-theorem montVal_eq_toField {x : Limbs8} (h : WF x) :
+theorem montVal_eq_toField {x : Limbs4} (h : WF x) :
     montVal x = FastField.toField (toFF x h) :=
   Core.montVal_eq_toField (m := PALLAS_SCALAR_CARD) h
 
 -- The constants of `VestaFq` are those of CompPoly's instance.
-example : VestaFq.modulusLimbs = _root_.Vesta.Fast.instMont64x8Field.modulusLimbs := rfl
-example : VestaFq.rModModulus = _root_.Vesta.Fast.instMont64x8Field.rModModulus := rfl
-example : VestaFq.r2ModModulus = _root_.Vesta.Fast.instMont64x8Field.r2ModModulus := rfl
-example : VestaFq.negInv = _root_.Vesta.Fast.instMont64x8Field.montgomeryNegInv := rfl
+example : VestaFq.modulusLimbs = _root_.Vesta.Fast.instMont64x4Field.modulusLimbs := rfl
+example : VestaFq.rModModulus = _root_.Vesta.Fast.instMont64x4Field.rModModulus := rfl
+example : VestaFq.r2ModModulus = _root_.Vesta.Fast.instMont64x4Field.r2ModModulus := rfl
+example : VestaFq.negInv = _root_.Vesta.Fast.instMont64x4Field.montgomeryNegInv := rfl
 
 /-! ### Per-operation cast lemmas -/
 
-theorem wf_add {a b : Limbs8} (ha : WF a) (hb : WF b) : WF (VestaFq.add a b) :=
+theorem wf_add {a b : Limbs4} (ha : WF a) (hb : WF b) : WF (VestaFq.add a b) :=
   Core.wf_add (m := PALLAS_SCALAR_CARD) ha hb
 
-theorem montVal_add {a b : Limbs8} (ha : WF a) (hb : WF b) :
+theorem montVal_add {a b : Limbs4} (ha : WF a) (hb : WF b) :
     montVal (VestaFq.add a b) = montVal a + montVal b :=
   Core.montVal_add (m := PALLAS_SCALAR_CARD) ha hb
 
-theorem wf_sub {a b : Limbs8} (ha : WF a) (hb : WF b) : WF (VestaFq.sub a b) :=
+theorem wf_sub {a b : Limbs4} (ha : WF a) (hb : WF b) : WF (VestaFq.sub a b) :=
   Core.wf_sub (m := PALLAS_SCALAR_CARD) ha hb
 
-theorem montVal_sub {a b : Limbs8} (ha : WF a) (hb : WF b) :
+theorem montVal_sub {a b : Limbs4} (ha : WF a) (hb : WF b) :
     montVal (VestaFq.sub a b) = montVal a - montVal b :=
   Core.montVal_sub (m := PALLAS_SCALAR_CARD) ha hb
 
-theorem wf_neg {a : Limbs8} (ha : WF a) : WF (VestaFq.neg a) :=
+theorem wf_neg {a : Limbs4} (ha : WF a) : WF (VestaFq.neg a) :=
   Core.wf_neg (m := PALLAS_SCALAR_CARD) ha
 
-theorem montVal_neg {a : Limbs8} (ha : WF a) : montVal (VestaFq.neg a) = -montVal a :=
+theorem montVal_neg {a : Limbs4} (ha : WF a) : montVal (VestaFq.neg a) = -montVal a :=
   Core.montVal_neg (m := PALLAS_SCALAR_CARD) ha
 
-theorem wf_mul {a b : Limbs8} (ha : WF a) (hb : WF b) : WF (VestaFq.mul a b) :=
+theorem wf_mul {a b : Limbs4} (ha : WF a) (hb : WF b) : WF (VestaFq.mul a b) :=
   Core.wf_mul (m := PALLAS_SCALAR_CARD) ha hb
 
-theorem montVal_mul {a b : Limbs8} (ha : WF a) (hb : WF b) :
+theorem montVal_mul {a b : Limbs4} (ha : WF a) (hb : WF b) :
     montVal (VestaFq.mul a b) = montVal a * montVal b :=
   Core.montVal_mul (m := PALLAS_SCALAR_CARD) ha hb
 
-theorem wf_square {a : Limbs8} (ha : WF a) : WF (VestaFq.square a) := wf_mul ha ha
+theorem wf_square {a : Limbs4} (ha : WF a) : WF (VestaFq.square a) := wf_mul ha ha
 
-theorem montVal_square {a : Limbs8} (ha : WF a) :
+theorem montVal_square {a : Limbs4} (ha : WF a) :
     montVal (VestaFq.square a) = montVal a * montVal a := montVal_mul ha ha
 
 theorem wf_zero : WF VestaFq.zero := Core.wf_zero (m := PALLAS_SCALAR_CARD)
@@ -129,9 +129,9 @@ theorem montVal_ofNat {k : ℕ} (h : k < PALLAS_SCALAR_CARD) :
   Core.montVal_ofNat (m := PALLAS_SCALAR_CARD) h
 
 /-- **Leaving Montgomery form reads off the field value**: the cast of the canonical limbs. -/
-theorem natCast_toLimbs8 {x : Limbs8} (h : WF x) :
-    ((VestaFq.toLimbs8 x).toNat : Fq) = montVal x :=
-  Core.natCast_toLimbs8 (m := PALLAS_SCALAR_CARD) h
+theorem natCast_toLimbs4 {x : Limbs4} (h : WF x) :
+    ((VestaFq.toLimbs4 x).toNat : Fq) = montVal x :=
+  Core.natCast_toLimbs4 (m := PALLAS_SCALAR_CARD) h
 
 /-! ### The RCB coefficients -/
 
@@ -173,8 +173,10 @@ def toGM (p : PM) : G := toAffine (toPVesM p)
 
 theorem wfp_pid : WFP PM.pid := ⟨wf_zero, wf_one, wf_zero⟩
 
-theorem wfp_pneg {p : PM} (h : WFP p) : WFP (PM.pneg p) :=
-  ⟨h.1, wf_sub wf_zero h.2.1, h.2.2⟩
+theorem wfp_pneg {p : PM} (h : WFP p) : WFP (PM.pneg p) := by
+  -- The projections first: `WF` unified through them would unfold the limb arithmetic.
+  simp only [WFP, PM.pneg]
+  exact ⟨h.1, wf_sub wf_zero h.2.1, h.2.2⟩
 
 set_option maxRecDepth 8000 in
 /-- **Well-formedness is closed under the kernel's RCB addition.**  Every node of the

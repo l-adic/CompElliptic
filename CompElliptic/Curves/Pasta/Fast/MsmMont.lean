@@ -29,7 +29,7 @@ may be folded into the existing API or otherwise changed incompatibly.
 
 namespace CompElliptic.Curves.Pasta.Fast.MsmMont
 
-open Montgomery.Native64x8
+open Montgomery.Native64x4
 open CompElliptic.Curves.Pasta.Fast.Projective
 open CompElliptic.Curves.Pasta.Fast.Projective.PVes
 open CompElliptic.Curves.Pasta.Fast.ProjectiveMont
@@ -43,15 +43,19 @@ def ofPVes (P : PVes) : PM :=
 
 /-- Leave Montgomery form, coordinatewise. -/
 def toPVes (p : PM) : PVes :=
-  ⟨((VestaFq.toLimbs8 p.X).toNat : Fq), ((VestaFq.toLimbs8 p.Y).toNat : Fq),
-    ((VestaFq.toLimbs8 p.Z).toNat : Fq)⟩
+  ⟨((VestaFq.toLimbs4 p.X).toNat : Fq), ((VestaFq.toLimbs4 p.Y).toNat : Fq),
+    ((VestaFq.toLimbs4 p.Z).toNat : Fq)⟩
 
 theorem RM_ofPVes (P : PVes) : RM (ofPVes P) P := by
-  refine ⟨⟨wf_ofNat (ZMod.val_lt _), wf_ofNat (ZMod.val_lt _), wf_ofNat (ZMod.val_lt _)⟩, ?_⟩
+  refine ⟨?_, ?_⟩
+  · -- The projections first: `WF` unified through them would unfold the limb arithmetic.
+    show WFP (ofPVes P)
+    simp only [WFP, ofPVes]
+    exact ⟨wf_ofNat (ZMod.val_lt _), wf_ofNat (ZMod.val_lt _), wf_ofNat (ZMod.val_lt _)⟩
   simp only [toPVesM, ofPVes, montVal_ofNat (ZMod.val_lt _), ZMod.natCast_zmod_val]
 
 theorem toPVes_eq {p : PM} (h : WFP p) : toPVes p = toPVesM p := by
-  simp only [toPVes, toPVesM, natCast_toLimbs8 h.1, natCast_toLimbs8 h.2.1, natCast_toLimbs8 h.2.2]
+  simp only [toPVes, toPVesM, natCast_toLimbs4 h.1, natCast_toLimbs4 h.2.1, natCast_toLimbs4 h.2.2]
 
 /-! ## The MSM -/
 
