@@ -30,7 +30,7 @@ may be folded into the existing API or otherwise changed incompatibly.
 
 namespace CompElliptic.Curves.Pasta.Fast.MsmMontPallas
 
-open Montgomery.Native64x8
+open Montgomery.Native64x4
 open CompElliptic.Curves.Pasta.Fast.Projective.Pallas
 open CompElliptic.Curves.Pasta.Fast.ProjectiveMontPallas
 open CompElliptic.Fields.Pasta (PALLAS_SCALAR_CARD)
@@ -43,15 +43,19 @@ def ofPPal (P : PPal) : PM :=
 
 /-- Leave Montgomery form, coordinatewise. -/
 def toPPal (p : PM) : PPal :=
-  ⟨((PallasFq.toLimbs8 p.X).toNat : Fp), ((PallasFq.toLimbs8 p.Y).toNat : Fp),
-    ((PallasFq.toLimbs8 p.Z).toNat : Fp)⟩
+  ⟨((PallasFq.toLimbs4 p.X).toNat : Fp), ((PallasFq.toLimbs4 p.Y).toNat : Fp),
+    ((PallasFq.toLimbs4 p.Z).toNat : Fp)⟩
 
 theorem RM_ofPPal (P : PPal) : kernel.RM (ofPPal P) P := by
-  refine ⟨⟨wf_ofNat (ZMod.val_lt _), wf_ofNat (ZMod.val_lt _), wf_ofNat (ZMod.val_lt _)⟩, ?_⟩
+  refine ⟨?_, ?_⟩
+  · -- The projections first: `WF` unified through them would unfold the limb arithmetic.
+    show WFP (ofPPal P)
+    simp only [WFP, ofPPal]
+    exact ⟨wf_ofNat (ZMod.val_lt _), wf_ofNat (ZMod.val_lt _), wf_ofNat (ZMod.val_lt _)⟩
   simp only [toPPalM, ofPPal, montVal_ofNat (ZMod.val_lt _), ZMod.natCast_zmod_val]
 
 theorem toPPal_eq {p : PM} (h : WFP p) : toPPal p = toPPalM p := by
-  simp only [toPPal, toPPalM, natCast_toLimbs8 h.1, natCast_toLimbs8 h.2.1, natCast_toLimbs8 h.2.2]
+  simp only [toPPal, toPPalM, natCast_toLimbs4 h.1, natCast_toLimbs4 h.2.1, natCast_toLimbs4 h.2.2]
 
 /-! ## The MSM -/
 

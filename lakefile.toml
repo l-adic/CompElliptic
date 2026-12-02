@@ -13,7 +13,7 @@ autoImplicit = false
 [[require]]
 name = "CompPoly"
 git = "https://github.com/Verified-zkEVM/CompPoly"
-rev = "c72a765272497b4c52201be11be47af5718c7488"
+rev = "46a6c395945ff6db6b6cb4879d501cc3b7f7f5b3"
 
 # The glob ("CompElliptic.*" = the module and all submodules) also covers the modules that the root
 # `CompElliptic.lean` does not reach.

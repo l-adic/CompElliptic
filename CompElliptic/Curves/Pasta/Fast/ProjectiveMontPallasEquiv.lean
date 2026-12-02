@@ -15,7 +15,7 @@ import CompElliptic.Curves.Pasta.Fast.Projective
 
 The Pallas counterpart of `CompElliptic.Curves.Pasta.Fast.ProjectiveMontEquiv`:
 `CompElliptic.Curves.Pasta.Fast.ProjectiveMontPallasDefs` transcribes the projective Pallas
-arithmetic onto eight-limb Montgomery residues, and this module proves that the transcription
+arithmetic onto four-limb Montgomery residues, and this module proves that the transcription
 computes the statement-surface functions of `Projective.lean` / `MsmProj/Core.lean`.
 
 `toPPalM_padd` is the one step of substance — the Renes–Costello–Batina formulas pushed through
@@ -36,7 +36,7 @@ may be folded into the existing API or otherwise changed incompatibly.
 
 namespace CompElliptic.Curves.Pasta.Fast.ProjectiveMontPallas
 
-open Montgomery.Native64x8
+open Montgomery.Native64x4
 open CompElliptic.Curves.Pasta.Fast
 open CompElliptic.Curves.Pasta.Fast.Projective
 open CompElliptic.Curves.Pasta.Fast.Projective.Pallas
@@ -48,47 +48,47 @@ Every `PallasFq` entry point is the corresponding operation of `ProjectiveMont/C
 nose, so each lemma is an instance of the generic one. -/
 
 -- The constants of `PallasFq` are those of CompPoly's instance.
-example : PallasFq.modulusLimbs = _root_.Pallas.Fast.instMont64x8Field.modulusLimbs := rfl
-example : PallasFq.rModModulus = _root_.Pallas.Fast.instMont64x8Field.rModModulus := rfl
-example : PallasFq.r2ModModulus = _root_.Pallas.Fast.instMont64x8Field.r2ModModulus := rfl
-example : PallasFq.negInv = _root_.Pallas.Fast.instMont64x8Field.montgomeryNegInv := rfl
+example : PallasFq.modulusLimbs = _root_.Pallas.Fast.instMont64x4Field.modulusLimbs := rfl
+example : PallasFq.rModModulus = _root_.Pallas.Fast.instMont64x4Field.rModModulus := rfl
+example : PallasFq.r2ModModulus = _root_.Pallas.Fast.instMont64x4Field.r2ModModulus := rfl
+example : PallasFq.negInv = _root_.Pallas.Fast.instMont64x4Field.montgomeryNegInv := rfl
 
-/-- A well-formed Montgomery residue: bounded limbs holding a value below `p`. -/
-abbrev WF : Limbs8 → Prop := ProjectiveMont.Core.WF PALLAS_BASE_CARD
+/-- A well-formed Montgomery residue: limbs holding a value below `p`. -/
+abbrev WF : Limbs4 → Prop := ProjectiveMont.Core.WF PALLAS_BASE_CARD
 
 /-- The field value of a Montgomery residue: the residue divided by the radix `R = 2 ^ 256`. -/
-abbrev montVal : Limbs8 → Fp := ProjectiveMont.Core.montVal PALLAS_BASE_CARD
+abbrev montVal : Limbs4 → Fp := ProjectiveMont.Core.montVal PALLAS_BASE_CARD
 
-theorem wf_add {a b : Limbs8} (ha : WF a) (hb : WF b) : WF (PallasFq.add a b) :=
+theorem wf_add {a b : Limbs4} (ha : WF a) (hb : WF b) : WF (PallasFq.add a b) :=
   ProjectiveMont.Core.wf_add (m := PALLAS_BASE_CARD) ha hb
 
-theorem montVal_add {a b : Limbs8} (ha : WF a) (hb : WF b) :
+theorem montVal_add {a b : Limbs4} (ha : WF a) (hb : WF b) :
     montVal (PallasFq.add a b) = montVal a + montVal b :=
   ProjectiveMont.Core.montVal_add (m := PALLAS_BASE_CARD) ha hb
 
-theorem wf_sub {a b : Limbs8} (ha : WF a) (hb : WF b) : WF (PallasFq.sub a b) :=
+theorem wf_sub {a b : Limbs4} (ha : WF a) (hb : WF b) : WF (PallasFq.sub a b) :=
   ProjectiveMont.Core.wf_sub (m := PALLAS_BASE_CARD) ha hb
 
-theorem montVal_sub {a b : Limbs8} (ha : WF a) (hb : WF b) :
+theorem montVal_sub {a b : Limbs4} (ha : WF a) (hb : WF b) :
     montVal (PallasFq.sub a b) = montVal a - montVal b :=
   ProjectiveMont.Core.montVal_sub (m := PALLAS_BASE_CARD) ha hb
 
-theorem wf_neg {a : Limbs8} (ha : WF a) : WF (PallasFq.neg a) :=
+theorem wf_neg {a : Limbs4} (ha : WF a) : WF (PallasFq.neg a) :=
   ProjectiveMont.Core.wf_neg (m := PALLAS_BASE_CARD) ha
 
-theorem montVal_neg {a : Limbs8} (ha : WF a) : montVal (PallasFq.neg a) = -montVal a :=
+theorem montVal_neg {a : Limbs4} (ha : WF a) : montVal (PallasFq.neg a) = -montVal a :=
   ProjectiveMont.Core.montVal_neg (m := PALLAS_BASE_CARD) ha
 
-theorem wf_mul {a b : Limbs8} (ha : WF a) (hb : WF b) : WF (PallasFq.mul a b) :=
+theorem wf_mul {a b : Limbs4} (ha : WF a) (hb : WF b) : WF (PallasFq.mul a b) :=
   ProjectiveMont.Core.wf_mul (m := PALLAS_BASE_CARD) ha hb
 
-theorem montVal_mul {a b : Limbs8} (ha : WF a) (hb : WF b) :
+theorem montVal_mul {a b : Limbs4} (ha : WF a) (hb : WF b) :
     montVal (PallasFq.mul a b) = montVal a * montVal b :=
   ProjectiveMont.Core.montVal_mul (m := PALLAS_BASE_CARD) ha hb
 
-theorem wf_square {a : Limbs8} (ha : WF a) : WF (PallasFq.square a) := wf_mul ha ha
+theorem wf_square {a : Limbs4} (ha : WF a) : WF (PallasFq.square a) := wf_mul ha ha
 
-theorem montVal_square {a : Limbs8} (ha : WF a) :
+theorem montVal_square {a : Limbs4} (ha : WF a) :
     montVal (PallasFq.square a) = montVal a * montVal a := montVal_mul ha ha
 
 theorem wf_zero : WF PallasFq.zero := ProjectiveMont.Core.wf_zero (m := PALLAS_BASE_CARD)
@@ -110,9 +110,9 @@ theorem montVal_ofNat {k : ℕ} (h : k < PALLAS_BASE_CARD) :
   ProjectiveMont.Core.montVal_ofNat (m := PALLAS_BASE_CARD) h
 
 /-- **Leaving Montgomery form reads off the field value**: the cast of the canonical limbs. -/
-theorem natCast_toLimbs8 {x : Limbs8} (h : WF x) :
-    ((PallasFq.toLimbs8 x).toNat : Fp) = montVal x :=
-  ProjectiveMont.Core.natCast_toLimbs8 (m := PALLAS_BASE_CARD) h
+theorem natCast_toLimbs4 {x : Limbs4} (h : WF x) :
+    ((PallasFq.toLimbs4 x).toNat : Fp) = montVal x :=
+  ProjectiveMont.Core.natCast_toLimbs4 (m := PALLAS_BASE_CARD) h
 
 /-! ### The RCB coefficients -/
 
@@ -147,8 +147,10 @@ def WFP (p : PM) : Prop := WF p.X ∧ WF p.Y ∧ WF p.Z
 
 theorem wfp_pid : WFP PM.pid := ⟨wf_zero, wf_one, wf_zero⟩
 
-theorem wfp_pneg {p : PM} (h : WFP p) : WFP (PM.pneg p) :=
-  ⟨h.1, wf_sub wf_zero h.2.1, h.2.2⟩
+theorem wfp_pneg {p : PM} (h : WFP p) : WFP (PM.pneg p) := by
+  -- The projections first: `WF` unified through them would unfold the limb arithmetic.
+  simp only [WFP, PM.pneg]
+  exact ⟨h.1, wf_sub wf_zero h.2.1, h.2.2⟩
 
 set_option maxRecDepth 8000 in
 /-- **Well-formedness is closed under the kernel's RCB addition.**  Every node of the

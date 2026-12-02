@@ -4,19 +4,19 @@ Released under the Apache License, Version 2.0, or the MIT license, at your opti
 as described in the files LICENSE-APACHE and LICENSE-MIT.
 Authors: Gregor Mitscha-Baude
 -/
-import CompPoly.Fields.Montgomery.Native64x8Field
+import CompPoly.Fields.Montgomery.Native64x4Field
 import CompElliptic.Curves.Pasta.Fast.MsmProj.Core
 
 /-!
 # The Montgomery kernel correspondence, generic over the base field
 
-The proof that a projective point kernel over eight-limb Montgomery residues computes the projective
+The proof that a projective point kernel over four-limb Montgomery residues computes the projective
 arithmetic of `Projective/Core.lean` and the Pippenger MSM of `MsmProj/Core.lean`, for any curve
 `y² = x³ + 5` without 2-torsion over a field with `2 ≠ 0` (the hypotheses `hy0` and `htwo` of those
 two modules). Each Pasta curve instantiates it (Vesta in `ProjectiveMontEquiv.lean`, Pallas in
 `ProjectiveMontPallasEquiv.lean`). There are two generic layers.
 
-* **Field.** For any `Mont64x8Field m`, the limb operations compute the operations of `ZMod m` under
+* **Field.** For any `Mont64x4Field m`, the limb operations compute the operations of `ZMod m` under
   `montVal` on well-formed residues (`WF`). This is CompPoly's `FastField.toField`, read off raw
   limbs. A curve's monomorphic entry points (`VestaFq.add`, `PallasFq.add`, …) unfold to these
   operations, so each curve states its field lemmas as instances.
@@ -71,7 +71,7 @@ theorem foldr_rel₂ {σ σ' β : Type} (R : σ → σ' → Prop) (P : β → Pr
 
 namespace Core
 
-open Montgomery.Native64x8
+open Montgomery.Native64x4
 open CompElliptic.CurveForms.ShortWeierstrass
 open CompElliptic.Curves.Pasta.Fast.Projective.Core (PPoint)
 open CompElliptic.Curves.Pasta.Fast.Projective.Core.PPoint
@@ -82,72 +82,77 @@ section Field
 
 variable {m : ℕ}
 
-/-- A well-formed Montgomery residue: bounded limbs holding a value below `m`.  This is exactly
-the carrier property of `Montgomery.Native64x8.FastField m`. -/
-def WF (m : ℕ) (x : Limbs8) : Prop := x.Bounded ∧ x.toNat < m
+/-- A well-formed Montgomery residue: limbs holding a value below `m`.  This is exactly the
+carrier property of `Montgomery.Native64x4.FastField m`. -/
+def WF (m : ℕ) (x : Limbs4) : Prop := x.toNat < m
 
 /-- The field value of a Montgomery residue: the residue divided by the radix `R = 2 ^ 256`. -/
-def montVal (m : ℕ) (x : Limbs8) : ZMod m := (x.toNat : ZMod m) * ((2 ^ 256 : ℕ) : ZMod m)⁻¹
+def montVal (m : ℕ) (x : Limbs4) : ZMod m := (x.toNat : ZMod m) * ((2 ^ 256 : ℕ) : ZMod m)⁻¹
 
-variable [P : Mont64x8Field m]
+variable [P : Mont64x4Field m]
 
 /-- A well-formed residue, packaged as an element of the proven fast field. -/
-private def toFF (x : Limbs8) (h : WF m x) : FastField m := ⟨x, h⟩
+private def toFF (x : Limbs4) (h : WF m x) : FastField m := ⟨x, h⟩
 
-theorem montVal_eq_toField {x : Limbs8} (h : WF m x) :
+/-- `WF` in the form of CompPoly's limb lemmas, as a bound by the modulus limbs. The closures of
+`add`, `sub`, `neg`, `mul` and `ofNat` go through it: read off `FastField`'s operations, the unifier
+would unfold their carry chains. -/
+private theorem wf_iff {x : Limbs4} : WF m x ↔ x.toNat < P.modulusLimbs.toNat := by
+  rw [Mont64x4Field.q_toNat]
+  rfl
+
+theorem montVal_eq_toField {x : Limbs4} (h : WF m x) :
     montVal m x = FastField.toField (toFF x h) := by
-  have hmod := (mul_spec _ _ x Limbs8.one P.modulusLimbs_bounded h.1 Limbs8.one_bounded
-    P.montgomeryNegInv_lt Mont64x8Field.negInv_mul_q
-    (by rw [Mont64x8Field.q_toNat]; exact h.2)).2.2
-  rw [Mont64x8Field.q_toNat, Limbs8.one_toNat, Nat.mul_one] at hmod
+  have hmod := (mul_spec _ _ x Limbs4.one Mont64x4Field.negInv_mul_q (wf_iff.1 h)).2
+  rw [Mont64x4Field.q_toNat, Limbs4.one_toNat, Nat.mul_one] at hmod
   have hcast := (ZMod.natCast_eq_natCast_iff _ _ _).2 hmod
   rw [Nat.cast_mul] at hcast
   rw [montVal, ← hcast, mul_comm ((2 ^ 256 : ℕ) : ZMod m), mul_assoc,
-    mul_inv_cancel₀ Mont64x8Field.r_ne_zero, mul_one]
+    mul_inv_cancel₀ Mont64x4Field.r_ne_zero, mul_one]
   rfl
 
 /-! ### Per-operation cast lemmas -/
 
-theorem wf_add {a b : Limbs8} (ha : WF m a) (hb : WF m b) :
-    WF m (Montgomery.Native64x8.add P.modulusLimbs a b) :=
-  (FastField.add (toFF a ha) (toFF b hb)).property
+theorem wf_add {a b : Limbs4} (ha : WF m a) (hb : WF m b) :
+    WF m (Montgomery.Native64x4.add P.modulusLimbs a b) :=
+  wf_iff.2 (add_lt _ _ _ (wf_iff.1 ha) (wf_iff.1 hb))
 
-theorem montVal_add {a b : Limbs8} (ha : WF m a) (hb : WF m b) :
-    montVal m (Montgomery.Native64x8.add P.modulusLimbs a b) = montVal m a + montVal m b := by
+theorem montVal_add {a b : Limbs4} (ha : WF m a) (hb : WF m b) :
+    montVal m (Montgomery.Native64x4.add P.modulusLimbs a b) = montVal m a + montVal m b := by
   rw [montVal_eq_toField (wf_add ha hb), montVal_eq_toField ha, montVal_eq_toField hb]
   exact FastField.toField_add (toFF a ha) (toFF b hb)
 
-theorem wf_sub {a b : Limbs8} (ha : WF m a) (hb : WF m b) :
-    WF m (Montgomery.Native64x8.sub P.modulusLimbs a b) :=
-  (FastField.sub (toFF a ha) (toFF b hb)).property
+theorem wf_sub {a b : Limbs4} (ha : WF m a) (hb : WF m b) :
+    WF m (Montgomery.Native64x4.sub P.modulusLimbs a b) :=
+  wf_iff.2 (sub_lt _ _ _ (wf_iff.1 ha) (wf_iff.1 hb))
 
-theorem montVal_sub {a b : Limbs8} (ha : WF m a) (hb : WF m b) :
-    montVal m (Montgomery.Native64x8.sub P.modulusLimbs a b) = montVal m a - montVal m b := by
+theorem montVal_sub {a b : Limbs4} (ha : WF m a) (hb : WF m b) :
+    montVal m (Montgomery.Native64x4.sub P.modulusLimbs a b) = montVal m a - montVal m b := by
   rw [montVal_eq_toField (wf_sub ha hb), montVal_eq_toField ha, montVal_eq_toField hb]
   exact FastField.toField_sub (toFF a ha) (toFF b hb)
 
-theorem wf_neg {a : Limbs8} (ha : WF m a) :
-    WF m (Montgomery.Native64x8.neg P.modulusLimbs a) :=
-  (FastField.neg (toFF a ha)).property
+theorem wf_neg {a : Limbs4} (ha : WF m a) :
+    WF m (Montgomery.Native64x4.neg P.modulusLimbs a) :=
+  wf_iff.2 (neg_lt _ _ (wf_iff.1 ha))
 
-theorem montVal_neg {a : Limbs8} (ha : WF m a) :
-    montVal m (Montgomery.Native64x8.neg P.modulusLimbs a) = -montVal m a := by
+theorem montVal_neg {a : Limbs4} (ha : WF m a) :
+    montVal m (Montgomery.Native64x4.neg P.modulusLimbs a) = -montVal m a := by
   rw [montVal_eq_toField (wf_neg ha), montVal_eq_toField ha]
   exact FastField.toField_neg (toFF a ha)
 
-theorem wf_mul {a b : Limbs8} (ha : WF m a) (hb : WF m b) :
-    WF m (Montgomery.Native64x8.mul P.modulusLimbs P.montgomeryNegInv a b) :=
-  (FastField.mul (toFF a ha) (toFF b hb)).property
+theorem wf_mul {a b : Limbs4} (ha : WF m a) (_hb : WF m b) :
+    WF m (Montgomery.Native64x4.mul P.modulusLimbs P.montgomeryNegInv a b) :=
+  wf_iff.2 (mul_spec _ _ a b Mont64x4Field.negInv_mul_q (wf_iff.1 ha)).1
 
-theorem montVal_mul {a b : Limbs8} (ha : WF m a) (hb : WF m b) :
-    montVal m (Montgomery.Native64x8.mul P.modulusLimbs P.montgomeryNegInv a b)
+theorem montVal_mul {a b : Limbs4} (ha : WF m a) (hb : WF m b) :
+    montVal m (Montgomery.Native64x4.mul P.modulusLimbs P.montgomeryNegInv a b)
       = montVal m a * montVal m b := by
   rw [montVal_eq_toField (wf_mul ha hb), montVal_eq_toField ha, montVal_eq_toField hb]
   exact FastField.toField_mul (toFF a ha) (toFF b hb)
 
-theorem wf_zero : WF m Limbs8.zero := (FastField.zero m).property
+theorem wf_zero : WF m Limbs4.zero := (FastField.zero m).property
 
-theorem montVal_zero : montVal m Limbs8.zero = 0 := by
+theorem montVal_zero : montVal m Limbs4.zero = 0 := by
   rw [montVal_eq_toField wf_zero]
   exact FastField.toField_zero
 
@@ -162,19 +167,22 @@ theorem montVal_one : montVal m P.rModModulus = 1 := by
 /-- **Entering Montgomery form is the canonical cast**, for canonical naturals.  This is
 `FastField.ofCanonicalNat`'s correctness read off raw limbs. -/
 theorem wf_ofNat {k : ℕ} (h : k < m) :
-    WF m (Montgomery.Native64x8.mul P.modulusLimbs P.montgomeryNegInv (Limbs8.ofNat k)
+    WF m (Montgomery.Native64x4.mul P.modulusLimbs P.montgomeryNegInv (Limbs4.ofNat k)
       P.r2ModModulus) :=
-  (FastField.ofCanonicalNat k h).property
+  wf_iff.2 (mul_spec _ _ _ _ Mont64x4Field.negInv_mul_q (by
+    rw [Limbs4.ofNat_toNat, Mont64x4Field.q_toNat,
+      Nat.mod_eq_of_lt (h.trans Mont64x4Field.modulus_lt)]
+    exact h)).1
 
 theorem montVal_ofNat {k : ℕ} (h : k < m) :
-    montVal m (Montgomery.Native64x8.mul P.modulusLimbs P.montgomeryNegInv (Limbs8.ofNat k)
+    montVal m (Montgomery.Native64x4.mul P.modulusLimbs P.montgomeryNegInv (Limbs4.ofNat k)
       P.r2ModModulus) = (k : ZMod m) := by
   rw [montVal_eq_toField (wf_ofNat h)]
   exact FastField.toField_ofCanonicalNat h
 
 /-- **Leaving Montgomery form reads off the field value**: the cast of the canonical limbs. -/
-theorem natCast_toLimbs8 {x : Limbs8} (h : WF m x) :
-    ((Montgomery.Native64x8.mul P.modulusLimbs P.montgomeryNegInv x Limbs8.one).toNat : ZMod m)
+theorem natCast_toLimbs4 {x : Limbs4} (h : WF m x) :
+    ((Montgomery.Native64x4.mul P.modulusLimbs P.montgomeryNegInv x Limbs4.one).toNat : ZMod m)
       = montVal m x :=
   (montVal_eq_toField h).symm
 
