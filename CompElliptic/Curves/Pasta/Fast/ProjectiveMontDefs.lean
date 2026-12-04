@@ -10,10 +10,12 @@ import CompElliptic.Curves.Pasta.Fast.PastaFq
 # Vesta projective point arithmetic over Montgomery limbs: runtime definitions
 
 The projective Vesta arithmetic of `CompElliptic.Curves.Pasta.Fast.Projective` and the Pippenger
-schedules of `CompElliptic.Curves.Pasta.Fast.MsmProj`, transcribed operation for operation onto
-four-limb Montgomery residues, for compiled code; there are no proofs here. Every operation is
-proven to compute its `𝔽_q`-valued counterpart in `CompElliptic.Curves.Pasta.Fast.ProjectiveMontEquiv`,
-the schedules through the generic proof of `CompElliptic.Curves.Pasta.Fast.ProjectiveMont.Core`.
+schedules of `CompElliptic.Curves.Pasta.Fast.MsmProj` on four-limb Montgomery residues, for
+compiled code; there are no proofs here. The schedules are transcribed operation for operation. The
+addition computes the three coordinates of the closed forms from shared products: 14 products,
+against 59 in the closed forms written out. Every operation is proven to compute its `𝔽_q`-valued
+counterpart in `CompElliptic.Curves.Pasta.Fast.ProjectiveMontEquiv`, the schedules through the
+generic proof of `CompElliptic.Curves.Pasta.Fast.ProjectiveMont.Core`.
 
 The `Fast` interfaces are provisional: they are not guaranteed to remain public, and
 may be folded into the existing API or otherwise changed incompatibly.
@@ -40,34 +42,26 @@ namespace PM
 /-- `Array.get!`/`set!` need a default; the projective identity is the right one. -/
 instance : Inhabited PM := ⟨⟨zero, one, zero⟩⟩
 
-/-- The Montgomery residue of `3`. -/
-def c3 : Limbs4 := ofNat 3
 /-- The Montgomery residue of `15` (`b3 = 3b` for Vesta). -/
 def c15 : Limbs4 := ofNat 15
-/-- The Montgomery residue of `30`. -/
-def c30 : Limbs4 := ofNat 30
-/-- The Montgomery residue of `45`. -/
-def c45 : Limbs4 := ofNat 45
-/-- The Montgomery residue of `225`. -/
-def c225 : Limbs4 := ofNat 225
 
 /-- Renes–Costello–Batina complete addition (`add-2015-rcb`, `a = 0`, `b3 = 15`), on
-Montgomery limbs. -/
-@[inline] def padd (P Q : PM) : PM where
-  X :=
-    sub (sub (add (sub (sub (mul (mul (P.X) (P.Y)) (square (Q.Y))) (mul (mul (mul (c15) (P.X))
-      (P.Y)) (square (Q.Z)))) (mul (mul (mul (mul (c30) (P.X)) (P.Z)) (Q.Y)) (Q.Z))) (mul (mul
-      (square (P.Y)) (Q.X)) (Q.Y))) (mul (mul (mul (c15) (square (P.Z))) (Q.X)) (Q.Y))) (mul
-      (mul (mul (mul (c30) (P.Y)) (P.Z)) (Q.X)) (Q.Z))
-  Y :=
-    sub (add (add (mul (square (P.Y)) (square (Q.Y))) (mul (mul (mul (c45) (square (P.X)))
-      (Q.X)) (Q.Z))) (mul (mul (mul (c45) (P.X)) (P.Z)) (square (Q.X)))) (mul (mul (c225)
-      (square (P.Z))) (square (Q.Z)))
-  Z :=
-    add (add (add (add (add (mul (mul (square (P.Y)) (Q.Y)) (Q.Z)) (mul (mul (P.Y) (P.Z))
-      (square (Q.Y)))) (mul (mul (mul (c3) (square (P.X))) (Q.X)) (Q.Y))) (mul (mul (mul (c3)
-      (P.X)) (P.Y)) (square (Q.X)))) (mul (mul (mul (c15) (P.Y)) (P.Z)) (square (Q.Z)))) (mul
-      (mul (mul (c15) (square (P.Z))) (Q.Y)) (Q.Z))
+Montgomery limbs: the three coordinates of the closed forms from shared products, 12 products and
+2 by `b3`. -/
+@[inline] def padd (P Q : PM) : PM :=
+  let t0 := mul P.X Q.X
+  let t1 := mul P.Y Q.Y
+  let t2 := mul P.Z Q.Z
+  -- `X₁Y₂ + X₂Y₁`, `Y₁Z₂ + Y₂Z₁`, `X₁Z₂ + X₂Z₁`
+  let xy := sub (mul (add P.X P.Y) (add Q.X Q.Y)) (add t0 t1)
+  let yz := sub (mul (add P.Y P.Z) (add Q.Y Q.Z)) (add t1 t2)
+  let xz := sub (mul (add P.X P.Z) (add Q.X Q.Z)) (add t0 t2)
+  let x3 := add (add t0 t0) t0
+  let bz := mul c15 t2
+  let s := add t1 bz
+  let d := sub t1 bz
+  let bxz := mul c15 xz
+  ⟨sub (mul xy d) (mul yz bxz), add (mul d s) (mul bxz x3), add (mul s yz) (mul x3 xy)⟩
 
 /-- The projective identity `𝒪 = (0 : 1 : 0)`. -/
 def pid : PM := ⟨zero, one, zero⟩

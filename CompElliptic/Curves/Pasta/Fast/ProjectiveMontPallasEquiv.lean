@@ -14,12 +14,13 @@ import CompElliptic.Curves.Pasta.Fast.Projective
 # The Pallas Montgomery kernel is the proven projective arithmetic
 
 The Pallas counterpart of `CompElliptic.Curves.Pasta.Fast.ProjectiveMontEquiv`:
-`CompElliptic.Curves.Pasta.Fast.ProjectiveMontPallasDefs` transcribes the projective Pallas
-arithmetic onto four-limb Montgomery residues, and this module proves that the transcription
+`CompElliptic.Curves.Pasta.Fast.ProjectiveMontPallasDefs` has the projective Pallas
+arithmetic on four-limb Montgomery residues, and this module proves that it
 computes the statement-surface functions of `Projective.lean` / `MsmProj/Core.lean`.
 
-`toPPalM_padd` is the one step of substance — the Renes–Costello–Batina formulas pushed through
-`montVal`. With it the Pallas definitions are a `ProjectiveMont.Core.Kernel` (`kernel`), and the
+`toPPalM_padd` is the one step of substance — the field operations of the addition pushed through
+`montVal`, and the coordinates they compute identified with the Renes–Costello–Batina closed forms
+by `ring`. With it the Pallas definitions are a `ProjectiveMont.Core.Kernel` (`kernel`), and the
 ladder and the MSM are instances of the generic proof in `ProjectiveMont/Core.lean`. The
 correspondence that the generic proof transports along (`RM`, `RA`, `WV`, `toG`) is used as
 `kernel.RM`, …, and is not named again here.
@@ -116,26 +117,10 @@ theorem natCast_toLimbs4 {x : Limbs4} (h : WF x) :
 
 /-! ### The RCB coefficients -/
 
-theorem wf_c3 : WF PM.c3 := wf_ofNat (by decide)
 theorem wf_c15 : WF PM.c15 := wf_ofNat (by decide)
-theorem wf_c30 : WF PM.c30 := wf_ofNat (by decide)
-theorem wf_c45 : WF PM.c45 := wf_ofNat (by decide)
-theorem wf_c225 : WF PM.c225 := wf_ofNat (by decide)
-
-theorem montVal_c3 : montVal PM.c3 = 3 := by
-  rw [show PM.c3 = PallasFq.ofNat 3 from rfl, montVal_ofNat (by decide)]; norm_num
 
 theorem montVal_c15 : montVal PM.c15 = 15 := by
   rw [show PM.c15 = PallasFq.ofNat 15 from rfl, montVal_ofNat (by decide)]; norm_num
-
-theorem montVal_c30 : montVal PM.c30 = 30 := by
-  rw [show PM.c30 = PallasFq.ofNat 30 from rfl, montVal_ofNat (by decide)]; norm_num
-
-theorem montVal_c45 : montVal PM.c45 = 45 := by
-  rw [show PM.c45 = PallasFq.ofNat 45 from rfl, montVal_ofNat (by decide)]; norm_num
-
-theorem montVal_c225 : montVal PM.c225 = 225 := by
-  rw [show PM.c225 = PallasFq.ofNat 225 from rfl, montVal_ofNat (by decide)]; norm_num
 
 /-! ## The point level -/
 
@@ -154,7 +139,7 @@ theorem wfp_pneg {p : PM} (h : WFP p) : WFP (PM.pneg p) := by
 
 set_option maxRecDepth 8000 in
 /-- **Well-formedness is closed under the kernel's RCB addition.**  Every node of the
-coordinate expressions is one of the four field entry points, each of which ships its own
+coordinate expressions is a `mul`, an `add` or a `sub`, each of which ships its own
 carrier proof.  The closure search runs `with_reducible`, so a candidate rule is rejected on
 the head symbol instead of unfolding the CIOS rounds underneath it. -/
 theorem wfp_padd {p r : PM} (hp : WFP p) (hr : WFP r) : WFP (PM.padd p r) := by
@@ -164,28 +149,23 @@ theorem wfp_padd {p r : PM} (hp : WFP p) (hr : WFP r) : WFP (PM.padd p r) := by
   · simp only [PM.padd]
     repeat' first
       | (with_reducible assumption)
-      | (with_reducible exact wf_c3)
       | (with_reducible exact wf_c15)
-      | (with_reducible exact wf_c30)
-      | (with_reducible exact wf_c45)
-      | (with_reducible exact wf_c225)
-      | (with_reducible apply wf_square)
       | (with_reducible apply wf_mul)
       | (with_reducible apply wf_add)
       | (with_reducible apply wf_sub)
 
 set_option maxRecDepth 8000 in
-/-- **The kernel's addition is the projective addition.**  Same Renes–Costello–Batina closed
-forms, evaluated on Montgomery residues with CompPoly's field operations. -/
+/-- **The kernel's addition is the projective addition.**  The three coordinates of the
+Renes–Costello–Batina closed forms, computed from shared products on Montgomery residues with
+CompPoly's field operations. -/
 theorem toPPalM_padd {p r : PM} (hp : WFP p) (hr : WFP r) :
     toPPalM (PM.padd p r) = Pallas.padd (toPPalM p) (toPPalM r) := by
   obtain ⟨hpx, hpy, hpz⟩ := hp
   obtain ⟨hrx, hry, hrz⟩ := hr
   simp only [toPPalM, PM.padd, Pallas.padd, Core.PPoint.padd, Core.PPoint.mk.injEq]
   refine ⟨?_, ?_, ?_⟩ <;>
-    simp (maxDischargeDepth := 16) only [montVal_add, montVal_sub, montVal_mul, montVal_square,
-      montVal_c3, montVal_c15, montVal_c30, montVal_c45, montVal_c225,
-      wf_add, wf_sub, wf_mul, wf_square, wf_c3, wf_c15, wf_c30, wf_c45, wf_c225,
+    simp (maxDischargeDepth := 16) only [montVal_add, montVal_sub, montVal_mul, montVal_c15,
+      wf_add, wf_sub, wf_mul, wf_c15,
       hpx, hpy, hpz, hrx, hry, hrz] <;>
     ring
 
