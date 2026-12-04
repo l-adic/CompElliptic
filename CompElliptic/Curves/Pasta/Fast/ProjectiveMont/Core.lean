@@ -276,8 +276,9 @@ variable {F : Type} [Field F] (K : Kernel F)
 /-! ### Schedules
 
 The schedules of the runtime kernels (`PM.pnsmul`, …, `PM.msm` in `ProjectiveMontDefs.lean` and
-`ProjectiveMontPallasDefs.lean`), over any kernel. Each runtime schedule is the one here by
-`rfl`. -/
+`ProjectiveMontPallasDefs.lean`), over any kernel. Each runtime schedule is the one here by `rfl`,
+but for `PM.msm`, whose window values are tasks from 64 terms on: it is `msm` by
+`Msm.parMap_eq_map`. -/
 
 /-- Fixed 256-step LSB-first double-and-add ladder. -/
 def pnsmul (n : ℕ) (p : K.Pt) : K.Pt :=
