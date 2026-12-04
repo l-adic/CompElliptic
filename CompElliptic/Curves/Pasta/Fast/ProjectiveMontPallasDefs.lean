@@ -5,6 +5,7 @@ as described in the files LICENSE-APACHE and LICENSE-MIT.
 Authors: Gregor Mitscha-Baude
 -/
 import CompElliptic.Curves.Pasta.Fast.PastaFq
+import CompElliptic.Curves.Pasta.Fast.ProjectiveMont.Digit
 
 /-!
 # Pallas projective point arithmetic over Montgomery limbs: runtime definitions
@@ -16,7 +17,9 @@ there are no proofs here. The schedules are transcribed operation for operation.
 computes the three coordinates of the closed forms from shared products: 14 products, against 59 in
 the closed forms written out. Every operation is proven to compute its `𝔽_p`-valued counterpart in
 `CompElliptic.Curves.Pasta.Fast.ProjectiveMontPallasEquiv`, the schedules through the generic proof
-of `CompElliptic.Curves.Pasta.Fast.ProjectiveMont.Core`.
+of `CompElliptic.Curves.Pasta.Fast.ProjectiveMont.Core`. The MSM takes its scalars as four 64-bit
+limbs, whose window digits it reads with word operations at a window of at most 32 bits
+(`ProjectiveMont.Core.digit`).
 
 Both curves are `y² = x³ + 5`, so the operations and their coefficients are those of the Vesta file;
 only the field differs. The point type is a separate structure, so that a point of one curve cannot
@@ -95,21 +98,21 @@ def bucketScatter (base : Nat) (dp : List (Nat × PM)) : Array PM :=
 /-- One step of the bucket downsweep (mirrors `MsmProj.Core.paccStep`). -/
 def accStep (a : PM) (p : PM × PM) : PM × PM := (padd p.1 a, padd p.2 (padd p.1 a))
 
-/-- The window-`i` value in base `base` (mirrors `MsmProj.Core.pwindowValueFast`). -/
-def windowValue (base i : Nat) (terms : List (Nat × PM)) : PM :=
-  let scale := base ^ i
+/-- The window-`i` value at width `c`, from the digits `ProjectiveMont.Core.digit c i` of the
+four-limb scalars (mirrors `MsmProj.Core.pwindowValueFast` in base `2 ^ c`). -/
+def windowValue (c i : Nat) (terms : List (Limbs4 × PM)) : PM :=
   (List.foldr accStep (pid, pid)
-    (bucketScatter base (terms.map fun t => (t.1 / scale % base, t.2))).toList).2
+    (bucketScatter (2 ^ c) (terms.map fun t => (ProjectiveMont.Core.digit c i t.1, t.2))).toList).2
 
-/-- `c`-fold doubling — the `base •` Horner step between adjacent windows. -/
+/-- `c`-fold doubling — the `2 ^ c •` Horner step between adjacent windows. -/
 def pdoublings (c : Nat) (p : PM) : PM := (List.range c).foldl (fun a _ => padd a a) p
 
-/-- Windowed Pippenger MSM, window `c` (mirrors `MsmProj.Core.pippengerProjScatter`, with the window
-count fixed at `⌈256 / c⌉` and the `base •` step spelled as `c` doublings). -/
-def msm (c : Nat) (terms : List (Nat × PM)) : PM :=
+/-- Windowed Pippenger MSM over four-limb scalars, window `c` (mirrors
+`MsmProj.Core.pippengerProjScatter`, with the window count fixed at `⌈256 / c⌉` and the `2 ^ c •`
+step spelled as `c` doublings). -/
+def msm (c : Nat) (terms : List (Limbs4 × PM)) : PM :=
   let numWindows := (256 + c - 1) / c
-  let base := 2 ^ c
-  ((List.range numWindows).map fun i => windowValue base i terms).foldr
+  ((List.range numWindows).map fun i => windowValue c i terms).foldr
     (fun v acc => padd (pdoublings c acc) v) pid
 
 /-- Projective negation: `-(X : Y : Z) = (X : −Y : Z)`. -/

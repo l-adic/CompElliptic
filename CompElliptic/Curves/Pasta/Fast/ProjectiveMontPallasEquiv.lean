@@ -29,7 +29,7 @@ correspondence that the generic proof transports along (`RM`, `RA`, `WV`, `toG`)
 
 * `toPPalM_padd`, `toPPalM_pid`, `toPPalM_pneg` — addition, identity and negation
 * `pnsmulM_spec` — the 256-step ladder is `n • ·` in the affine group, for `n < 2 ^ 256`
-* `msmM_spec` — the windowed Pippenger MSM is `Fast.Msm.pippenger`
+* `msmM_spec` — the windowed Pippenger MSM is `Fast.Msm.pippenger` at the scalars' values
 
 The `Fast` interfaces are provisional: they are not guaranteed to remain public, and
 may be folded into the existing API or otherwise changed incompatibly.
@@ -210,16 +210,15 @@ theorem pnsmulM_spec {p : PM} (hwf : WFP p) (hp : Valid (toPPalM p)) (n : ℕ) (
 /-! ## The windowed Pippenger MSM -/
 
 /-- The runtime MSM is the generic one at this kernel. -/
-theorem msm_eq (c : ℕ) (terms : List (ℕ × PM)) : PM.msm c terms = kernel.msm c terms := rfl
+theorem msm_eq (c : ℕ) (terms : List (Limbs4 × PM)) : PM.msm c terms = kernel.msm c terms := rfl
 
-/-- **The kernel's windowed Pippenger MSM is the proven affine Pippenger.**  Statement shape
-mirrors `MsmProjPallas.pippengerProjScatter_eq`. -/
-theorem msmM_spec (c : ℕ) (hc : 0 < c) (terms : List (ℕ × PM))
-    (hwf : ∀ t ∈ terms, WFP t.2) (hv : ∀ t ∈ terms, Valid (toPPalM t.2))
-    (hn : ∀ t ∈ terms, t.1 < 2 ^ 256) :
+/-- **The kernel's windowed Pippenger MSM is the proven affine Pippenger** at the values of the
+scalars.  Statement shape mirrors `MsmProjPallas.pippengerProjScatter_eq`. -/
+theorem msmM_spec (c : ℕ) (hc : 0 < c) (terms : List (Limbs4 × PM))
+    (hwf : ∀ t ∈ terms, WFP t.2) (hv : ∀ t ∈ terms, Valid (toPPalM t.2)) :
     toAffine (toPPalM (PM.msm c terms))
-      = Msm.pippenger c (terms.map fun t => (t.1, toAffine (toPPalM t.2))) := by
+      = Msm.pippenger c (terms.map fun t => (t.1.toNat, toAffine (toPPalM t.2))) := by
   rw [msm_eq]
-  exact kernel.msm_spec _ hA hB hy0 htwo c hc terms hwf hv hn
+  exact kernel.msm_spec _ hA hB hy0 htwo c hc terms hwf hv
 
 end CompElliptic.Curves.Pasta.Fast.ProjectiveMontPallas

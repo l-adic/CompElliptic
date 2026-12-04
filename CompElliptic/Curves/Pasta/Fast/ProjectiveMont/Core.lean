@@ -6,6 +6,7 @@ Authors: Gregor Mitscha-Baude
 -/
 import CompPoly.Fields.Montgomery.Native64x4Field
 import CompElliptic.Curves.Pasta.Fast.MsmProj.Core
+import CompElliptic.Curves.Pasta.Fast.ProjectiveMont.Digit
 
 /-!
 # The Montgomery kernel correspondence, generic over the base field
@@ -14,12 +15,15 @@ The proof that a projective point kernel over four-limb Montgomery residues comp
 arithmetic of `Projective/Core.lean` and the Pippenger MSM of `MsmProj/Core.lean`, for any curve
 `y² = x³ + 5` without 2-torsion over a field with `2 ≠ 0` (the hypotheses `hy0` and `htwo` of those
 two modules). Each Pasta curve instantiates it (Vesta in `ProjectiveMontEquiv.lean`, Pallas in
-`ProjectiveMontPallasEquiv.lean`). There are two generic layers.
+`ProjectiveMontPallasEquiv.lean`). There are three generic layers.
 
 * **Field.** For any `Mont64x4Field m`, the limb operations compute the operations of `ZMod m` under
   `montVal` on well-formed residues (`WF`). This is CompPoly's `FastField.toField`, read off raw
   limbs. A curve's monomorphic entry points (`VestaFq.add`, `PallasFq.add`, …) unfold to these
   operations, so each curve states its field lemmas as instances.
+* **Digits.** The MSM takes its scalars as four 64-bit limbs and reads the digit of a window off
+  them (`digit`, in `ProjectiveMont/Digit.lean`); by `digit_eq` it is the base-`2 ^ c` digit of the
+  scalar's value, `Msm.digit`.
 * **Schedules.** `Kernel F` is a type of points with an identity and an addition that read as those
   of `PPoint F`. The ladder, the bucket scatter, the window value, the Horner recombination and the
   MSM are defined over any kernel, and transport along `RM p P := WFP p ∧ toP p = P` (and, where the
@@ -31,8 +35,9 @@ for `Kernel.msm_eq_sum`, an exponent of its group.
 
 ## Main results
 
+* `digit_eq` — the digit of window `i` at width `c` of limbs `w` is `w.toNat / (2 ^ c) ^ i % 2 ^ c`
 * `Kernel.pnsmul_spec` — the 256-step ladder is `n • ·` in the affine group, for `n < 2 ^ 256`
-* `Kernel.msm_spec` — the windowed Pippenger MSM is `Fast.Msm.pippenger`
+* `Kernel.msm_spec` — the windowed Pippenger MSM is `Fast.Msm.pippenger` at the scalars' values
 * `Kernel.msm_eq_sum` — from affine points and arbitrary natural scalars, it is the naive sum
 
 The `Fast` interfaces are provisional: they are not guaranteed to remain public, and may be folded
@@ -188,6 +193,62 @@ theorem natCast_toLimbs4 {x : Limbs4} (h : WF m x) :
 
 end Field
 
+/-! ## Window digits of four-limb scalars -/
+
+private theorem toNat_wordAt (w : Limbs4) (q : UInt64) :
+    (wordAt w q).toNat = w.toNat / 2 ^ (32 * q.toNat) % 2 ^ 64 := by
+  have h0 := UInt64.toNat_lt w.l0
+  have h1 := UInt64.toNat_lt w.l1
+  have h2 := UInt64.toNat_lt w.l2
+  have h3 := UInt64.toNat_lt w.l3
+  unfold wordAt
+  split
+  rotate_left 8
+  · simp only [← UInt64.toNat_inj, UInt64.reduceToNat, imp_false] at *
+    have hlt : w.toNat < 2 ^ (32 * q.toNat) :=
+      (Limbs4.toNat_lt w).trans_le (Nat.pow_le_pow_right (by decide) (by omega))
+    rw [Nat.div_eq_of_lt hlt, Nat.zero_mod]
+  all_goals
+    simp only [Limbs4.toNat, UInt64.toNat_add, UInt64.toNat_shiftRight, UInt64.toNat_shiftLeft,
+      UInt64.reduceToNat, Nat.reduceMod, Nat.reduceMul, Nat.shiftRight_eq_div_pow, Nat.shiftLeft_eq]
+    omega
+
+/-- Bits `[r, r + c)` of `a % 2 ^ 64` are those of `a`, for `r + c ≤ 64`. -/
+private theorem mod_two_pow_div_mod {a r c : ℕ} (h : r + c ≤ 64) :
+    a % 2 ^ 64 / 2 ^ r % 2 ^ c = a / 2 ^ r % 2 ^ c := by
+  rw [show 64 = r + (64 - r) by omega, Nat.pow_add, Nat.mod_mul_right_div_self,
+    Nat.mod_mod_of_dvd _ (Nat.pow_dvd_pow 2 (by omega))]
+
+/-- **The digit read off the limbs** is the base-`2 ^ c` digit of their value, for every width. -/
+theorem digit_eq (c i : ℕ) (w : Limbs4) : digit c i w = w.toNat / (2 ^ c) ^ i % 2 ^ c := by
+  unfold digit
+  split
+  · rename_i h
+    obtain ⟨hc, hi⟩ := h
+    have hci : c * i < 2 ^ 64 := by
+      have := Nat.mul_le_mul hc hi.le
+      omega
+    have hs : (c.toUInt64 * i.toUInt64).toNat = c * i := by
+      rw [UInt64.toNat_mul, Nat.toUInt64_eq, Nat.toUInt64_eq, UInt64.toNat_ofNat',
+        UInt64.toNat_ofNat', Nat.mod_eq_of_lt (by omega : c < 2 ^ 64),
+        Nat.mod_eq_of_lt (by omega : i < 2 ^ 64), Nat.mod_eq_of_lt hci]
+    have hmask : ((1 : UInt64) <<< c.toUInt64 - 1).toNat = 2 ^ c - 1 := by
+      have h1 : ((1 : UInt64) <<< c.toUInt64).toNat = 2 ^ c := by
+        simp only [UInt64.toNat_shiftLeft, Nat.toUInt64_eq, UInt64.toNat_ofNat', UInt64.reduceToNat]
+        rw [Nat.mod_eq_of_lt (by omega : c < 2 ^ 64), Nat.mod_eq_of_lt (by omega : c < 64),
+          Nat.shiftLeft_eq, Nat.one_mul,
+          Nat.mod_eq_of_lt (Nat.pow_lt_pow_right (by decide) (by omega))]
+      rw [UInt64.toNat_sub_of_le _ _ (by rw [UInt64.le_iff_toNat_le, h1]; exact Nat.one_le_two_pow),
+        h1]
+      rfl
+    have hand : c * i &&& 31 = c * i % 32 := Nat.and_two_pow_sub_one_eq_mod _ 5
+    simp only [UInt64.toNat_and, UInt64.toNat_shiftRight, hmask, Nat.and_two_pow_sub_one_eq_mod,
+      toNat_wordAt, hs, UInt64.reduceToNat, Nat.reduceMod, hand, Nat.shiftRight_eq_div_pow]
+    rw [show (2 : ℕ) ^ 5 = 32 from rfl, Nat.mod_eq_of_lt (by omega : c * i % 32 < 64),
+      mod_two_pow_div_mod (by omega), Nat.div_div_eq_div_mul, ← Nat.pow_add, Nat.div_add_mod,
+      ← Nat.pow_mul]
+  · rfl
+
 /-! ## Point kernels -/
 
 /-- A point kernel over the field `F`: a type of points with an identity and an addition, which on
@@ -238,21 +299,21 @@ def bucketScatter (base : ℕ) (dp : List (ℕ × K.Pt)) : Array K.Pt :=
 def accStep (a : K.Pt) (p : K.Pt × K.Pt) : K.Pt × K.Pt :=
   (K.padd p.1 a, K.padd p.2 (K.padd p.1 a))
 
-/-- The window-`i` value in base `base` (mirrors `MsmProj.Core.pwindowValueFast`). -/
-def windowValue (base i : ℕ) (terms : List (ℕ × K.Pt)) : K.Pt :=
-  let scale := base ^ i
+/-- The window-`i` value at width `c`, from the digits `digit c i` of four-limb scalars (mirrors
+`MsmProj.Core.pwindowValueFast` in base `2 ^ c`). -/
+def windowValue (c i : ℕ) (terms : List (Limbs4 × K.Pt)) : K.Pt :=
   (List.foldr K.accStep (K.pid, K.pid)
-    (K.bucketScatter base (terms.map fun t => (t.1 / scale % base, t.2))).toList).2
+    (K.bucketScatter (2 ^ c) (terms.map fun t => (digit c i t.1, t.2))).toList).2
 
-/-- `c`-fold doubling — the `base •` Horner step between adjacent windows. -/
+/-- `c`-fold doubling — the `2 ^ c •` Horner step between adjacent windows. -/
 def pdoublings (c : ℕ) (p : K.Pt) : K.Pt := (List.range c).foldl (fun a _ => K.padd a a) p
 
-/-- Windowed Pippenger MSM, window `c` (mirrors `MsmProj.Core.pippengerProjScatter`, with the window
-count fixed at `⌈256 / c⌉` and the `base •` step spelled as `c` doublings). -/
-def msm (c : ℕ) (terms : List (ℕ × K.Pt)) : K.Pt :=
+/-- Windowed Pippenger MSM over four-limb scalars, window `c` (mirrors
+`MsmProj.Core.pippengerProjScatter`, with the window count fixed at `⌈256 / c⌉` and the `2 ^ c •`
+step spelled as `c` doublings). -/
+def msm (c : ℕ) (terms : List (Limbs4 × K.Pt)) : K.Pt :=
   let numWindows := (256 + c - 1) / c
-  let base := 2 ^ c
-  ((List.range numWindows).map fun i => K.windowValue base i terms).foldr
+  ((List.range numWindows).map fun i => K.windowValue c i terms).foldr
     (fun v acc => K.padd (K.pdoublings c acc) v) K.pid
 
 /-! ### The correspondence with the projective statement surface
@@ -388,7 +449,8 @@ end Arrays
 
 /-! ### Window values
 
-Window values transport by `RM` onto `MsmProj.Core.pwindowValueFast`. -/
+Window values transport by `RM` onto `MsmProj.Core.pwindowValueFast` in base `2 ^ c`, at the values
+of the scalars (`digit_eq`). -/
 
 private theorem RA_scatterStep {a : Array K.Pt} {b : Array (PPoint F)} (h : K.RA a b)
     {t : ℕ × K.Pt} (ht : K.WFP t.2) :
@@ -420,20 +482,21 @@ private theorem RM2_foldr_accStep :
     simp only [List.foldr_cons, accStep, MsmProj.Core.paccStep]
     exact ⟨K.RM_padd ih.1 hab, K.RM_padd ih.2 (K.RM_padd ih.1 hab)⟩
 
-theorem RM_windowValue (base i : ℕ) (terms : List (ℕ × K.Pt)) (h : ∀ t ∈ terms, K.WFP t.2) :
-    K.RM (K.windowValue base i terms)
-      (MsmProj.Core.pwindowValueFast base i (terms.map fun t => (t.1, K.toP t.2))) := by
-  have hdp : ∀ t ∈ terms.map (fun t : ℕ × K.Pt => (t.1 / base ^ i % base, t.2)), K.WFP t.2 := by
+theorem RM_windowValue (c i : ℕ) (terms : List (Limbs4 × K.Pt)) (h : ∀ t ∈ terms, K.WFP t.2) :
+    K.RM (K.windowValue c i terms)
+      (MsmProj.Core.pwindowValueFast (2 ^ c) i (terms.map fun t => (t.1.toNat, K.toP t.2))) := by
+  have hdp : ∀ t ∈ terms.map (fun t : Limbs4 × K.Pt => (digit c i t.1, t.2)), K.WFP t.2 := by
     intro t ht
     rw [List.mem_map] at ht
     obtain ⟨s, hs, rfl⟩ := ht
     exact h s hs
-  have hb := K.RA_bucketScatter base
-    (terms.map fun t : ℕ × K.Pt => (t.1 / base ^ i % base, t.2)) hdp
-  have halign : (terms.map fun t : ℕ × K.Pt => (t.1 / base ^ i % base, t.2)).map
+  have hb := K.RA_bucketScatter (2 ^ c)
+    (terms.map fun t : Limbs4 × K.Pt => (digit c i t.1, t.2)) hdp
+  have halign : (terms.map fun t : Limbs4 × K.Pt => (digit c i t.1, t.2)).map
         (fun t : ℕ × K.Pt => (t.1, K.toP t.2))
-      = MsmProj.Core.pdpOf base i (terms.map fun t : ℕ × K.Pt => (t.1, K.toP t.2)) := by
-    simp only [MsmProj.Core.pdpOf, Msm.digit, List.map_map, Function.comp_def]
+      = MsmProj.Core.pdpOf (2 ^ c) i
+          (terms.map fun t : Limbs4 × K.Pt => (t.1.toNat, K.toP t.2)) := by
+    simp only [MsmProj.Core.pdpOf, Msm.digit, List.map_map, Function.comp_def, digit_eq]
   rw [halign] at hb
   exact (K.RM2_foldr_accStep hb).2
 
@@ -619,17 +682,17 @@ variable (hy0 : ∀ x : F, ¬ OnCurve 0 5 (x, 0)) (htwo : (2 : F) ≠ 0)
 
 include hy0 htwo in
 /-- Each window value is well formed, representable, and affinely the `Msm` window value. -/
-private theorem windowValue_spec (base i : ℕ) (terms : List (ℕ × K.Pt))
+private theorem windowValue_spec (c i : ℕ) (terms : List (Limbs4 × K.Pt))
     (hwf : ∀ t ∈ terms, K.WFP t.2) (hv : ∀ t ∈ terms, Valid (K.toP t.2)) :
-    K.WV (K.windowValue base i terms) ∧ K.toG E hA hB (K.windowValue base i terms)
-      = Msm.windowValue base i (terms.map fun t => (t.1, K.toG E hA hB t.2)) := by
-  have hptv : ∀ p ∈ terms.map (fun t => (t.1, K.toP t.2)), Valid p.2 := by
+    K.WV (K.windowValue c i terms) ∧ K.toG E hA hB (K.windowValue c i terms)
+      = Msm.windowValue (2 ^ c) i (terms.map fun t => (t.1.toNat, K.toG E hA hB t.2)) := by
+  have hptv : ∀ p ∈ terms.map (fun t => (t.1.toNat, K.toP t.2)), Valid p.2 := by
     intro p hp
     rw [List.mem_map] at hp
     obtain ⟨t, ht, rfl⟩ := hp
     exact hv t ht
-  have hR := K.RM_windowValue base i terms hwf
-  obtain ⟨hvw, hew⟩ := MsmProj.Core.pwindowValueFast_spec E hA hB hy0 htwo base i _ hptv
+  have hR := K.RM_windowValue c i terms hwf
+  obtain ⟨hvw, hew⟩ := MsmProj.Core.pwindowValueFast_spec E hA hB hy0 htwo (2 ^ c) i _ hptv
   refine ⟨K.RM_valid hR hvw, ?_⟩
   rw [K.RM_toG E hA hB hR, hew, List.map_map]
   rfl
@@ -637,14 +700,14 @@ private theorem windowValue_spec (base i : ℕ) (terms : List (ℕ × K.Pt))
 include hy0 htwo in
 /-- The MSM of well-formed representable points is well formed and representable, and affinely the
 Horner recombination of the window values. -/
-private theorem msm_horner (c : ℕ) (terms : List (ℕ × K.Pt)) (hwf : ∀ t ∈ terms, K.WFP t.2)
+private theorem msm_horner (c : ℕ) (terms : List (Limbs4 × K.Pt)) (hwf : ∀ t ∈ terms, K.WFP t.2)
     (hv : ∀ t ∈ terms, Valid (K.toP t.2)) :
     K.WV (K.msm c terms) ∧ K.toG E hA hB (K.msm c terms)
       = Msm.hornerList (2 ^ c) ((List.range ((256 + c - 1) / c)).map fun i =>
-          Msm.windowValue (2 ^ c) i (terms.map fun t => (t.1, K.toG E hA hB t.2))) := by
-  have hwin := fun i => K.windowValue_spec E hA hB hy0 htwo (2 ^ c) i terms hwf hv
+          Msm.windowValue (2 ^ c) i (terms.map fun t => (t.1.toNat, K.toG E hA hB t.2))) := by
+  have hwin := fun i => K.windowValue_spec E hA hB hy0 htwo c i terms hwf hv
   have hvals : ∀ v ∈ (List.range ((256 + c - 1) / c)).map
-      (fun i => K.windowValue (2 ^ c) i terms), K.WV v := by
+      (fun i => K.windowValue c i terms), K.WV v := by
     intro v hvm
     rw [List.mem_map] at hvm
     obtain ⟨i, -, rfl⟩ := hvm
@@ -656,19 +719,18 @@ private theorem msm_horner (c : ℕ) (terms : List (ℕ × K.Pt)) (hwf : ∀ t �
 
 include hy0 htwo E hA hB in
 /-- The MSM of well-formed representable points is well formed and representable. -/
-theorem WV_msm (c : ℕ) (terms : List (ℕ × K.Pt)) (hwf : ∀ t ∈ terms, K.WFP t.2)
+theorem WV_msm (c : ℕ) (terms : List (Limbs4 × K.Pt)) (hwf : ∀ t ∈ terms, K.WFP t.2)
     (hv : ∀ t ∈ terms, Valid (K.toP t.2)) : K.WV (K.msm c terms) :=
   (K.msm_horner E hA hB hy0 htwo c terms hwf hv).1
 
 include hy0 htwo in
-/-- **The kernel's windowed Pippenger MSM is the proven affine Pippenger.**  Statement shape
-mirrors `MsmProj.Core.pippengerProjScatter_eq`. -/
-theorem msm_spec (c : ℕ) (hc : 0 < c) (terms : List (ℕ × K.Pt))
-    (hwf : ∀ t ∈ terms, K.WFP t.2) (hv : ∀ t ∈ terms, Valid (K.toP t.2))
-    (hn : ∀ t ∈ terms, t.1 < 2 ^ 256) :
+/-- **The kernel's windowed Pippenger MSM is the proven affine Pippenger** at the values of the
+scalars.  Statement shape mirrors `MsmProj.Core.pippengerProjScatter_eq`. -/
+theorem msm_spec (c : ℕ) (hc : 0 < c) (terms : List (Limbs4 × K.Pt))
+    (hwf : ∀ t ∈ terms, K.WFP t.2) (hv : ∀ t ∈ terms, Valid (K.toP t.2)) :
     PPoint.toAffine E hA hB (K.toP (K.msm c terms))
-      = Msm.pippenger c (terms.map fun t => (t.1, PPoint.toAffine E hA hB (K.toP t.2))) := by
-  set aterms := terms.map fun t => (t.1, PPoint.toAffine E hA hB (K.toP t.2)) with haterms
+      = Msm.pippenger c (terms.map fun t => (t.1.toNat, PPoint.toAffine E hA hB (K.toP t.2))) := by
+  set aterms := terms.map fun t => (t.1.toNat, PPoint.toAffine E hA hB (K.toP t.2)) with haterms
   set W := (256 + c - 1) / c with hWdef
   have hcW : 256 ≤ c * W := by
     have h1 : c * W + (256 + c - 1) % c = 256 + c - 1 := by
@@ -681,7 +743,7 @@ theorem msm_spec (c : ℕ) (hc : 0 < c) (terms : List (ℕ × K.Pt))
     intro t ht
     rw [haterms, List.mem_map] at ht
     obtain ⟨s, hs, rfl⟩ := ht
-    calc s.1 < 2 ^ 256 := hn s hs
+    calc s.1.toNat < 2 ^ 256 := Limbs4.toNat_lt s.1
       _ ≤ (2 ^ c) ^ W := by rw [← pow_mul]; exact Nat.pow_le_pow_right (by norm_num) hcW
   rw [Msm.pippenger_eq_msm c hc, ← hornerList_windows_eq_msm c W aterms hbound]
   exact (K.msm_horner E hA hB hy0 htwo c terms hwf hv).2
@@ -691,30 +753,31 @@ theorem msm_spec (c : ℕ) (hc : 0 < c) (terms : List (ℕ × K.Pt))
 include hy0 htwo in
 /-- **The kernel MSM is the naive sum**, from affine points and arbitrary natural scalars: the
 points enter through `ofP`, and the scalars are reduced modulo an exponent `r` of the group, which
-the kernel's 256 bits cover.  The result is stated together with its well-formedness, which a
-conversion out of Montgomery form needs. -/
+the kernel's 256 bits cover, and enter as four limbs.  The result is stated together with its
+well-formedness, which a conversion out of Montgomery form needs. -/
 theorem msm_eq_sum {r : ℕ} (hr : ∀ P : SWPoint E, r • P = 0) (hr0 : 0 < r) (hr256 : r ≤ 2 ^ 256)
     (ofP : PPoint F → K.Pt) (hof : ∀ P, K.RM (ofP P) P)
     (c : ℕ) (hc : 0 < c) (terms : List (ℕ × SWPoint E)) :
-    K.WFP (K.msm c (terms.map fun t => (t.1 % r, ofP (PPoint.ofAffine E t.2))))
-      ∧ PPoint.toAffine E hA hB
-          (K.toP (K.msm c (terms.map fun t => (t.1 % r, ofP (PPoint.ofAffine E t.2)))))
+    K.WFP (K.msm c (terms.map fun t => (Limbs4.ofNat (t.1 % r), ofP (PPoint.ofAffine E t.2))))
+      ∧ PPoint.toAffine E hA hB (K.toP (K.msm c
+          (terms.map fun t => (Limbs4.ofNat (t.1 % r), ofP (PPoint.ofAffine E t.2)))))
         = (terms.map fun t => t.1 • t.2).sum := by
-  set kterms := terms.map fun t => (t.1 % r, ofP (PPoint.ofAffine E t.2)) with hk
-  have hmem : ∀ s ∈ kterms, K.WFP s.2 ∧ Valid (K.toP s.2) ∧ s.1 < 2 ^ 256 := by
+  set kterms := terms.map fun t => (Limbs4.ofNat (t.1 % r), ofP (PPoint.ofAffine E t.2)) with hk
+  have hmem : ∀ s ∈ kterms, K.WFP s.2 ∧ Valid (K.toP s.2) := by
     intro s hs
     rw [hk, List.mem_map] at hs
     obtain ⟨t, -, rfl⟩ := hs
-    refine ⟨(hof _).1, ?_, (Nat.mod_lt _ hr0).trans_le hr256⟩
+    refine ⟨(hof _).1, ?_⟩
     rw [(hof _).2]
     exact valid_ofAffine E hA hB t.2
   have hwf := fun s hs => (hmem s hs).1
-  have hv := fun s hs => (hmem s hs).2.1
+  have hv := fun s hs => (hmem s hs).2
   refine ⟨(K.WV_msm E hA hB hy0 htwo c kterms hwf hv).1, ?_⟩
-  rw [K.msm_spec E hA hB hy0 htwo c hc kterms hwf hv (fun s hs => (hmem s hs).2.2),
-    Msm.pippenger_eq_msm c hc, List.map_map, hk, List.map_map]
+  rw [K.msm_spec E hA hB hy0 htwo c hc kterms hwf hv, Msm.pippenger_eq_msm c hc, List.map_map, hk,
+    List.map_map]
   refine congrArg List.sum (List.map_congr_left fun t _ => ?_)
-  have hmod : (t.1 % r) • t.2 = t.1 • t.2 := by
+  have hmod : (Limbs4.ofNat (t.1 % r)).toNat • t.2 = t.1 • t.2 := by
+    rw [Limbs4.ofNat_toNat, Nat.mod_eq_of_lt ((Nat.mod_lt _ hr0).trans_le hr256)]
     conv_rhs => rw [← Nat.mod_add_div t.1 r, add_nsmul, mul_nsmul, hr, nsmul_zero,
       _root_.add_zero]
   simp only [Function.comp_apply, (hof _).2, toAffine_ofAffine, hmod]
