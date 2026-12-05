@@ -19,8 +19,9 @@ two modules). Each Pasta curve instantiates it (Vesta in `ProjectiveMontEquiv.le
 
 * **Field.** For any `Mont64x4Field m`, the limb operations compute the operations of `ZMod m` under
   `montVal` on well-formed residues (`WF`). This is CompPoly's `FastField.toField`, read off raw
-  limbs. A curve's monomorphic entry points (`VestaFq.add`, `PallasFq.add`, …) unfold to these
-  operations, so each curve states its field lemmas as instances.
+  limbs. A curve's monomorphic entry points (`VestaFq.add`, `PallasFq.add`, …) equal these
+  operations (`Branchless.add_eq`, `sub_eq`, `mul_eq`), so each curve states its field lemmas as
+  instances.
 * **Digits.** The MSM takes its scalars as four 64-bit limbs and reads the digit of a window off
   them (`digit`, in `ProjectiveMont/Digit.lean`); by `digit_eq` it is the base-`2 ^ c` digit of the
   scalar's value, `Msm.digit`.
