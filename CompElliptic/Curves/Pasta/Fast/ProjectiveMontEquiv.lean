@@ -32,7 +32,7 @@ per-operation field lemmas, and the schedules, which mirror `MsmProj`'s and tran
 
 * `toPVesM_padd`, `toPVesM_pid`, `toPVesM_pneg` — addition, identity and negation
 * `pnsmulM_spec` — the 256-step ladder is `n • ·` in the affine group, for `n < 2 ^ 256`
-* `msmM_spec` — the windowed Pippenger MSM is `Fast.Msm.pippenger`
+* `msmM_spec` — the windowed Pippenger MSM is `Fast.Msm.pippenger` at the scalars' values
 
 `RM`, `RM2`, `RA` and the fold combinators (`foldl_rel₂`, `foldr_rel₂`, in
 `ProjectiveMont/Core.lean`) are public rather than private: lifting a *further* shared schedule to
@@ -319,16 +319,15 @@ theorem RA_self {a : Array PM} (h : ∀ p ∈ a, WFP p) : RA a (a.map toPVesM) :
 /-! ## The windowed Pippenger MSM -/
 
 /-- The runtime MSM is the generic one at this kernel. -/
-theorem msm_eq (c : ℕ) (terms : List (ℕ × PM)) : PM.msm c terms = kernel.msm c terms := rfl
+theorem msm_eq (c : ℕ) (terms : List (Limbs4 × PM)) : PM.msm c terms = kernel.msm c terms := rfl
 
-/-- **The kernel's windowed Pippenger MSM is the proven affine Pippenger.**  Statement shape
-mirrors `MsmProj.pippengerProjScatter_eq`. -/
-theorem msmM_spec (c : ℕ) (hc : 0 < c) (terms : List (ℕ × PM))
-    (hwf : ∀ t ∈ terms, WFP t.2) (hv : ∀ t ∈ terms, Valid (toPVesM t.2))
-    (hn : ∀ t ∈ terms, t.1 < 2 ^ 256) :
+/-- **The kernel's windowed Pippenger MSM is the proven affine Pippenger** at the values of the
+scalars.  Statement shape mirrors `MsmProj.pippengerProjScatter_eq`. -/
+theorem msmM_spec (c : ℕ) (hc : 0 < c) (terms : List (Limbs4 × PM))
+    (hwf : ∀ t ∈ terms, WFP t.2) (hv : ∀ t ∈ terms, Valid (toPVesM t.2)) :
     toAffine (toPVesM (PM.msm c terms))
-      = Msm.pippenger c (terms.map fun t => (t.1, toAffine (toPVesM t.2))) := by
+      = Msm.pippenger c (terms.map fun t => (t.1.toNat, toAffine (toPVesM t.2))) := by
   rw [msm_eq]
-  exact kernel.msm_spec _ hA hB hy0 htwo c hc terms hwf hv hn
+  exact kernel.msm_spec _ hA hB hy0 htwo c hc terms hwf hv
 
 end CompElliptic.Curves.Pasta.Fast.ProjectiveMont
