@@ -318,8 +318,11 @@ theorem RA_self {a : Array PM} (h : ∀ p ∈ a, WFP p) : RA a (a.map toPVesM) :
 
 /-! ## The windowed Pippenger MSM -/
 
-/-- The runtime MSM is the generic one at this kernel. -/
-theorem msm_eq (c : ℕ) (terms : List (Limbs4 × PM)) : PM.msm c terms = kernel.msm c terms := rfl
+/-- The runtime MSM is the generic one at this kernel: its window tasks are `List.map`
+(`Msm.parMap_eq_map`). -/
+theorem msm_eq (c : ℕ) (terms : List (Limbs4 × PM)) : PM.msm c terms = kernel.msm c terms := by
+  simp only [PM.msm, Msm.parMap_eq_map, ite_self]
+  rfl
 
 /-- **The kernel's windowed Pippenger MSM is the proven affine Pippenger** at the values of the
 scalars.  Statement shape mirrors `MsmProj.pippengerProjScatter_eq`. -/

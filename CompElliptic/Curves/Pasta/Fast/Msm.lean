@@ -6,6 +6,7 @@ Authors: Gregor Mitscha-Baude
 -/
 import Mathlib.Data.List.GetD
 import CompElliptic.Fields.Pasta
+import CompElliptic.Curves.Pasta.Fast.ParMap
 
 /-!
 # Windowed Pippenger multi-scalar multiplication, proven equal to the naive MSM
@@ -426,31 +427,10 @@ theorem pippengerFast_eq_msm (c : ℕ) (hc : 0 < c) (terms : List (ℕ × M)) :
 
 The `numWindows c terms ≈ ⌈255/c⌉` window values are mutually independent (each scans the term
 list, buckets, and runs its own suffix accumulation); only the final Horner fold consumes them in
-order. `pippengerFastPar` evaluates the windows through the proven `parMap` below, so the
+order. `pippengerFastPar` evaluates the windows through the proven `parMap` (`ParMap.lean`), so the
 equality to the sequential accelerator is purely `parMap_eq_map` — the evaluation strategy is
 the only difference. Measured (interpreted, `n = 2048`, `c = 8`, 12 cores):
 `11.6 s → 4.3 s` per MSM. -/
-
-universe u v
-
-/-- Parallel `List.map`: spawn a task per element, then collect the results in order.
-
-This is a *pure* function — `Task` is logically the one-field structure `⟨get : α⟩`,
-`Task.spawn fn = ⟨fn ()⟩` and `Task.get ⟨a⟩ = a` are both definitional — so it is provably equal
-to `List.map` (`parMap_eq_map`). The only thing it changes is the *evaluation strategy*: under
-`native_decide` (compiled to C, run on the real task scheduler) the elementwise work runs on the
-thread pool. Because the equality to `List.map` is definitional, swapping `List.map` for `parMap`
-in a `native_decide`-backed definition changes nothing about the statement's meaning or trust
-base: the compiled `Task` primitives are already inside the `native_decide` trust boundary, and
-the kernel's view is literally `List.map`. -/
-def parMap {α : Type u} {β : Type v} (f : α → β) (xs : List α) : List β :=
-  (xs.map (fun x => Task.spawn (fun _ => f x))).map Task.get
-
-/-- `parMap` is `List.map`: the task round-trip `Task.get (Task.spawn (fun _ => f x))` is `f x`
-definitionally, so nothing but the evaluation strategy differs. -/
-@[simp] theorem parMap_eq_map {α : Type u} {β : Type v} (f : α → β) (xs : List α) :
-    parMap f xs = xs.map f := by
-  rw [parMap, List.map_map]; rfl
 
 /-- **Windows-parallel Array-bucketed Pippenger MSM**: `pippengerFast` with the independent
 window values evaluated as parallel tasks. Equal to `pippengerFast` (`pippengerFastPar_eq`)

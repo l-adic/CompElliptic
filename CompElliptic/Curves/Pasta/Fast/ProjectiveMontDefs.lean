@@ -6,6 +6,7 @@ Authors: Gregor Mitscha-Baude
 -/
 import CompElliptic.Curves.Pasta.Fast.PastaFq
 import CompElliptic.Curves.Pasta.Fast.ProjectiveMont.Digit
+import CompElliptic.Curves.Pasta.Fast.ParMap
 
 /-!
 # Vesta projective point arithmetic over Montgomery limbs: runtime definitions
@@ -19,6 +20,10 @@ counterpart in `CompElliptic.Curves.Pasta.Fast.ProjectiveMontEquiv`, the schedul
 generic proof of `CompElliptic.Curves.Pasta.Fast.ProjectiveMont.Core`. The MSM takes its scalars as
 four 64-bit limbs, whose window digits it reads with word operations at a window of at most 32 bits
 (`ProjectiveMont.Core.digit`).
+
+The window values of an MSM are independent of each other. From 64 terms on (`parTerms`), the MSM
+computes each as a task of its own (`Msm.parMap`, which is `List.map`), on the worker threads of
+the runtime when it has any; below, one after the other. It folds them on the calling thread.
 
 The `Fast` interfaces are provisional: they are not guaranteed to remain public, and
 may be folded into the existing API or otherwise changed incompatibly.
@@ -102,12 +107,18 @@ def windowValue (c i : Nat) (terms : List (Limbs4 × PM)) : PM :=
 /-- `c`-fold doubling — the `2 ^ c •` Horner step between adjacent windows. -/
 def pdoublings (c : Nat) (p : PM) : PM := (List.range c).foldl (fun a _ => padd a a) p
 
+/-- The fewest terms at which `msm` computes its window values as tasks: a window of 64 terms is
+about 80 additions at `c = 3`, and a window of one term a few. -/
+private def parTerms : Nat := 64
+
 /-- Windowed Pippenger MSM over four-limb scalars, window `c` (mirrors
 `MsmProj.pippengerProjScatter`, with the window count fixed at `⌈256 / c⌉` and the `2 ^ c •` step
-spelled as `c` doublings). -/
+spelled as `c` doublings). From `parTerms` terms on, the window values are tasks (`Msm.parMap`). -/
 def msm (c : Nat) (terms : List (Limbs4 × PM)) : PM :=
   let numWindows := (256 + c - 1) / c
-  ((List.range numWindows).map fun i => windowValue c i terms).foldr
+  let window := fun i => windowValue c i terms
+  (if parTerms ≤ terms.length then Msm.parMap window (List.range numWindows)
+    else (List.range numWindows).map window).foldr
     (fun v acc => padd (pdoublings c acc) v) pid
 
 /-- Projective negation: `-(X : Y : Z) = (X : −Y : Z)`. -/
