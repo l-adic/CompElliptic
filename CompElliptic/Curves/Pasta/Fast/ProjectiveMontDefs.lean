@@ -15,7 +15,10 @@ The projective Vesta arithmetic of `CompElliptic.Curves.Pasta.Fast.Projective` a
 schedules of `CompElliptic.Curves.Pasta.Fast.MsmProj` on four-limb Montgomery residues, for
 compiled code; there are no proofs here. The schedules are transcribed operation for operation. The
 addition computes the three coordinates of the closed forms from shared products: 14 products,
-against 59 in the closed forms written out. Every operation is proven to compute its `𝔽_q`-valued
+against 59 in the closed forms written out. Its field operations are inlined and compute each carry
+and each selection without a branch (`Branchless.lean`), so it allocates its three coordinates and
+the point and nothing else. It is not inlined itself: with it inlined, `accStep` and `scatterStep`
+exceed the code generator's recursion depth. Every operation is proven to compute its `𝔽_q`-valued
 counterpart in `CompElliptic.Curves.Pasta.Fast.ProjectiveMontEquiv`, the schedules through the
 generic proof of `CompElliptic.Curves.Pasta.Fast.ProjectiveMont.Core`. The MSM takes its scalars as
 four 64-bit limbs, whose window digits it reads with word operations at a window of at most 32 bits
@@ -53,10 +56,11 @@ instance : Inhabited PM := ⟨⟨zero, one, zero⟩⟩
 /-- The Montgomery residue of `15` (`b3 = 3b` for Vesta). -/
 def c15 : Limbs4 := ofNat 15
 
+set_option maxRecDepth 15000 in
 /-- Renes–Costello–Batina complete addition (`add-2015-rcb`, `a = 0`, `b3 = 15`), on
 Montgomery limbs: the three coordinates of the closed forms from shared products, 12 products and
 2 by `b3`. -/
-@[inline] def padd (P Q : PM) : PM :=
+def padd (P Q : PM) : PM :=
   let t0 := mul P.X Q.X
   let t1 := mul P.Y Q.Y
   let t2 := mul P.Z Q.Z

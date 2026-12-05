@@ -4,21 +4,24 @@ Released under the Apache License, Version 2.0, or the MIT license, at your opti
 as described in the files LICENSE-APACHE and LICENSE-MIT.
 Authors: Gregor Mitscha-Baude
 -/
-import CompPoly.Fields.Montgomery.Native64x4Defs
+import CompElliptic.Curves.Pasta.Fast.Branchless
 
 /-!
 # The Pasta base fields over Montgomery limbs: entry points
 
-CompPoly's four-limb Montgomery arithmetic at its two Pasta base fields, as monomorphic functions on
-raw limbs, for the point kernels `ProjectiveMontDefs.lean` and `ProjectiveMontPallasDefs.lean`.
+Four-limb Montgomery arithmetic at the two Pasta base fields, as monomorphic functions on raw limbs,
+for the point kernels `ProjectiveMontDefs.lean` and `ProjectiveMontPallasDefs.lean`.
 
-It imports only CompPoly's definitions, which import nothing, so that an executable that uses the
-kernels does not link Mathlib. The constants are those of CompPoly's `Mont64x4Field` instances
-(`CompPoly.Fields.Pasta.Fast`), which `ProjectiveMontEquiv.lean` and
-`ProjectiveMontPallasEquiv.lean` check.
+`add`, `sub` and `mul` are those of `Branchless.lean` at the field's modulus, and `neg` and `square`
+are `sub 0 a` and `mul a a`. They equal CompPoly's (`Branchless.add_eq`, `sub_eq`, `mul_eq`),
+compute each carry and each selection without a branch, and are inlined: a point addition, with its
+14 products inlined, allocates no field element but its three coordinates. Entering and leaving
+Montgomery form (`ofNat`, `toLimbs4`) is a product, by `(2 ^ 256) ^ 2 mod q` and by `1`.
 
-`mul` and `square` are not inlined, unlike the other operations: the point formulas make dozens of
-products, and inlined, their carry chains exceed the compiler's budget for one definition.
+It imports only `Branchless.lean`, which imports only CompPoly's definitions, which import nothing,
+so that an executable that uses the kernels does not link Mathlib. The constants are those of
+CompPoly's `Mont64x4Field` instances (`CompPoly.Fields.Pasta.Fast`), which
+`ProjectiveMontEquiv.lean` and `ProjectiveMontPallasEquiv.lean` check.
 
 The `Fast` interfaces are provisional: they are not guaranteed to remain public, and
 may be folded into the existing API or otherwise changed incompatibly.
@@ -52,27 +55,25 @@ def zero : Limbs4 := Limbs4.zero
 def one : Limbs4 := rModModulus
 
 /-- Modular addition in the Vesta base field. -/
-@[inline] def add (a b : Limbs4) : Limbs4 := Native64x4.add modulusLimbs a b
+@[inline] def add (a b : Limbs4) : Limbs4 := Branchless.add modulusLimbs a b
 
 /-- Modular subtraction in the Vesta base field. -/
-@[inline] def sub (a b : Limbs4) : Limbs4 := Native64x4.sub modulusLimbs a b
+@[inline] def sub (a b : Limbs4) : Limbs4 := Branchless.sub modulusLimbs a b
 
-/-- Modular negation in the Vesta base field. -/
-@[inline] def neg (a : Limbs4) : Limbs4 := Native64x4.neg modulusLimbs a
+/-- Modular negation in the Vesta base field: `0 - a`. -/
+@[inline] def neg (a : Limbs4) : Limbs4 := sub zero a
 
 /-- Montgomery multiplication in the Vesta base field. -/
-def mul (a b : Limbs4) : Limbs4 := Native64x4.mul modulusLimbs negInv a b
+@[inline] def mul (a b : Limbs4) : Limbs4 := Branchless.mul modulusLimbs negInv a b
 
-/-- Montgomery squaring in the Vesta base field. -/
-def square (a : Limbs4) : Limbs4 := Native64x4.square modulusLimbs negInv a
+/-- Montgomery squaring in the Vesta base field: `a * a`. -/
+@[inline] def square (a : Limbs4) : Limbs4 := mul a a
 
 /-- Enter Montgomery form from a canonical natural number below `q`. -/
-@[inline] def ofNat (n : Nat) : Limbs4 :=
-  Native64x4.mul modulusLimbs negInv (Limbs4.ofNat n) r2ModModulus
+@[inline] def ofNat (n : Nat) : Limbs4 := mul (Limbs4.ofNat n) r2ModModulus
 
 /-- Leave Montgomery form: the canonical limb representative. -/
-@[inline] def toLimbs4 (a : Limbs4) : Limbs4 :=
-  Native64x4.mul modulusLimbs negInv a Limbs4.one
+@[inline] def toLimbs4 (a : Limbs4) : Limbs4 := mul a Limbs4.one
 
 end VestaFq
 
@@ -99,27 +100,25 @@ def zero : Limbs4 := Limbs4.zero
 def one : Limbs4 := rModModulus
 
 /-- Modular addition in the Pallas base field. -/
-@[inline] def add (a b : Limbs4) : Limbs4 := Native64x4.add modulusLimbs a b
+@[inline] def add (a b : Limbs4) : Limbs4 := Branchless.add modulusLimbs a b
 
 /-- Modular subtraction in the Pallas base field. -/
-@[inline] def sub (a b : Limbs4) : Limbs4 := Native64x4.sub modulusLimbs a b
+@[inline] def sub (a b : Limbs4) : Limbs4 := Branchless.sub modulusLimbs a b
 
-/-- Modular negation in the Pallas base field. -/
-@[inline] def neg (a : Limbs4) : Limbs4 := Native64x4.neg modulusLimbs a
+/-- Modular negation in the Pallas base field: `0 - a`. -/
+@[inline] def neg (a : Limbs4) : Limbs4 := sub zero a
 
 /-- Montgomery multiplication in the Pallas base field. -/
-def mul (a b : Limbs4) : Limbs4 := Native64x4.mul modulusLimbs negInv a b
+@[inline] def mul (a b : Limbs4) : Limbs4 := Branchless.mul modulusLimbs negInv a b
 
-/-- Montgomery squaring in the Pallas base field. -/
-def square (a : Limbs4) : Limbs4 := Native64x4.square modulusLimbs negInv a
+/-- Montgomery squaring in the Pallas base field: `a * a`. -/
+@[inline] def square (a : Limbs4) : Limbs4 := mul a a
 
 /-- Enter Montgomery form from a canonical natural number below `p`. -/
-@[inline] def ofNat (n : Nat) : Limbs4 :=
-  Native64x4.mul modulusLimbs negInv (Limbs4.ofNat n) r2ModModulus
+@[inline] def ofNat (n : Nat) : Limbs4 := mul (Limbs4.ofNat n) r2ModModulus
 
 /-- Leave Montgomery form: the canonical limb representative. -/
-@[inline] def toLimbs4 (a : Limbs4) : Limbs4 :=
-  Native64x4.mul modulusLimbs negInv a Limbs4.one
+@[inline] def toLimbs4 (a : Limbs4) : Limbs4 := mul a Limbs4.one
 
 end PallasFq
 
