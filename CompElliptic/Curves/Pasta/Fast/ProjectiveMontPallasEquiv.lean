@@ -46,7 +46,8 @@ open CompElliptic.Fields.Pasta (PALLAS_BASE_CARD)
 /-! ## The field level
 
 Every `PallasFq` entry point equals the corresponding operation of `ProjectiveMont/Core.lean`
-(`Branchless.add_eq`, `sub_eq`, `mul_eq`), so each lemma is an instance of the generic one. -/
+(`Mont.add_eq`, `sub_eq`, `mul_eq`, and `square_eq` with `squareCached_eq_mul`), so each lemma is an
+instance of the generic one. -/
 
 -- The constants of `PallasFq` are those of CompPoly's instance.
 example : PallasFq.modulusLimbs = _root_.Pallas.Fast.instMont64x4Field.modulusLimbs := rfl
@@ -61,44 +62,48 @@ abbrev WF : Limbs4 → Prop := ProjectiveMont.Core.WF PALLAS_BASE_CARD
 abbrev montVal : Limbs4 → Fp := ProjectiveMont.Core.montVal PALLAS_BASE_CARD
 
 theorem wf_add {a b : Limbs4} (ha : WF a) (hb : WF b) : WF (PallasFq.add a b) := by
-  rw [PallasFq.add, Branchless.add_eq]
+  rw [PallasFq.add, Mont.add_eq]
   exact ProjectiveMont.Core.wf_add (m := PALLAS_BASE_CARD) ha hb
 
 theorem montVal_add {a b : Limbs4} (ha : WF a) (hb : WF b) :
     montVal (PallasFq.add a b) = montVal a + montVal b := by
-  rw [PallasFq.add, Branchless.add_eq]
+  rw [PallasFq.add, Mont.add_eq]
   exact ProjectiveMont.Core.montVal_add (m := PALLAS_BASE_CARD) ha hb
 
 theorem wf_sub {a b : Limbs4} (ha : WF a) (hb : WF b) : WF (PallasFq.sub a b) := by
-  rw [PallasFq.sub, Branchless.sub_eq]
+  rw [PallasFq.sub, Mont.sub_eq]
   exact ProjectiveMont.Core.wf_sub (m := PALLAS_BASE_CARD) ha hb
 
 theorem montVal_sub {a b : Limbs4} (ha : WF a) (hb : WF b) :
     montVal (PallasFq.sub a b) = montVal a - montVal b := by
-  rw [PallasFq.sub, Branchless.sub_eq]
+  rw [PallasFq.sub, Mont.sub_eq]
   exact ProjectiveMont.Core.montVal_sub (m := PALLAS_BASE_CARD) ha hb
 
 theorem wf_neg {a : Limbs4} (ha : WF a) : WF (PallasFq.neg a) := by
-  rw [PallasFq.neg, PallasFq.sub, Branchless.sub_eq]
+  rw [PallasFq.neg, PallasFq.sub, Mont.sub_eq]
   exact ProjectiveMont.Core.wf_neg (m := PALLAS_BASE_CARD) ha
 
 theorem montVal_neg {a : Limbs4} (ha : WF a) : montVal (PallasFq.neg a) = -montVal a := by
-  rw [PallasFq.neg, PallasFq.sub, Branchless.sub_eq]
+  rw [PallasFq.neg, PallasFq.sub, Mont.sub_eq]
   exact ProjectiveMont.Core.montVal_neg (m := PALLAS_BASE_CARD) ha
 
 theorem wf_mul {a b : Limbs4} (ha : WF a) (hb : WF b) : WF (PallasFq.mul a b) := by
-  rw [PallasFq.mul, Branchless.mul_eq]
+  rw [PallasFq.mul, Mont.mul_eq]
   exact ProjectiveMont.Core.wf_mul (m := PALLAS_BASE_CARD) ha hb
 
 theorem montVal_mul {a b : Limbs4} (ha : WF a) (hb : WF b) :
     montVal (PallasFq.mul a b) = montVal a * montVal b := by
-  rw [PallasFq.mul, Branchless.mul_eq]
+  rw [PallasFq.mul, Mont.mul_eq]
   exact ProjectiveMont.Core.montVal_mul (m := PALLAS_BASE_CARD) ha hb
 
-theorem wf_square {a : Limbs4} (ha : WF a) : WF (PallasFq.square a) := wf_mul ha ha
+theorem wf_square {a : Limbs4} (ha : WF a) : WF (PallasFq.square a) := by
+  rw [PallasFq.square, Mont.square_eq, squareCached_eq_mul]
+  exact ProjectiveMont.Core.wf_mul (m := PALLAS_BASE_CARD) ha ha
 
 theorem montVal_square {a : Limbs4} (ha : WF a) :
-    montVal (PallasFq.square a) = montVal a * montVal a := montVal_mul ha ha
+    montVal (PallasFq.square a) = montVal a * montVal a := by
+  rw [PallasFq.square, Mont.square_eq, squareCached_eq_mul]
+  exact ProjectiveMont.Core.montVal_mul (m := PALLAS_BASE_CARD) ha ha
 
 theorem wf_zero : WF PallasFq.zero := ProjectiveMont.Core.wf_zero (m := PALLAS_BASE_CARD)
 
@@ -112,18 +117,18 @@ theorem montVal_one : montVal PallasFq.one = 1 :=
 
 /-- **Entering Montgomery form is the canonical cast**, for canonical naturals. -/
 theorem wf_ofNat {k : ℕ} (h : k < PALLAS_BASE_CARD) : WF (PallasFq.ofNat k) := by
-  rw [PallasFq.ofNat, PallasFq.mul, Branchless.mul_eq]
+  rw [PallasFq.ofNat, PallasFq.mul, Mont.mul_eq]
   exact ProjectiveMont.Core.wf_ofNat (m := PALLAS_BASE_CARD) h
 
 theorem montVal_ofNat {k : ℕ} (h : k < PALLAS_BASE_CARD) :
     montVal (PallasFq.ofNat k) = (k : Fp) := by
-  rw [PallasFq.ofNat, PallasFq.mul, Branchless.mul_eq]
+  rw [PallasFq.ofNat, PallasFq.mul, Mont.mul_eq]
   exact ProjectiveMont.Core.montVal_ofNat (m := PALLAS_BASE_CARD) h
 
 /-- **Leaving Montgomery form reads off the field value**: the cast of the canonical limbs. -/
 theorem natCast_toLimbs4 {x : Limbs4} (h : WF x) :
     ((PallasFq.toLimbs4 x).toNat : Fp) = montVal x := by
-  rw [PallasFq.toLimbs4, PallasFq.mul, Branchless.mul_eq]
+  rw [PallasFq.toLimbs4, PallasFq.mul, Mont.mul_eq]
   exact ProjectiveMont.Core.natCast_toLimbs4 (m := PALLAS_BASE_CARD) h
 
 /-! ### The RCB coefficients -/
@@ -171,7 +176,7 @@ theorem wfp_padd {p r : PM} (hp : WFP p) (hr : WFP r) : WFP (PM.padd p r) := by
 set_option maxRecDepth 8000 in
 /-- **The kernel's addition is the projective addition.**  The three coordinates of the
 Renes–Costello–Batina closed forms, computed from shared products on Montgomery residues with
-the field operations of `Branchless.lean`, which equal CompPoly's. -/
+CompPoly's field operations. -/
 theorem toPPalM_padd {p r : PM} (hp : WFP p) (hr : WFP r) :
     toPPalM (PM.padd p r) = Pallas.padd (toPPalM p) (toPPalM r) := by
   obtain ⟨hpx, hpy, hpz⟩ := hp

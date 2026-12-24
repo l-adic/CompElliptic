@@ -55,8 +55,8 @@ local notation "Fq" => CompElliptic.Curves.Pasta.Fast.Projective.Fq
 
 /-! ## The field level
 
-Every `VestaFq` entry point is the corresponding operation of `Branchless.lean`, which equals
-CompPoly's (`Branchless.add_eq`, `sub_eq`, `mul_eq`), so the field tier is CompPoly's proofs after
+Every `VestaFq` entry point is CompPoly's operation by definition (`Mont.add_eq`, `sub_eq`,
+`mul_eq`, and `square_eq` with `squareCached_eq_mul`), so the field tier is CompPoly's proofs after
 those equalities. -/
 
 /-- A well-formed Montgomery residue: limbs holding a value below `q`.  This is exactly the
@@ -82,44 +82,48 @@ example : VestaFq.negInv = _root_.Vesta.Fast.instMont64x4Field.montgomeryNegInv 
 /-! ### Per-operation cast lemmas -/
 
 theorem wf_add {a b : Limbs4} (ha : WF a) (hb : WF b) : WF (VestaFq.add a b) := by
-  rw [VestaFq.add, Branchless.add_eq]
+  rw [VestaFq.add, Mont.add_eq]
   exact Core.wf_add (m := PALLAS_SCALAR_CARD) ha hb
 
 theorem montVal_add {a b : Limbs4} (ha : WF a) (hb : WF b) :
     montVal (VestaFq.add a b) = montVal a + montVal b := by
-  rw [VestaFq.add, Branchless.add_eq]
+  rw [VestaFq.add, Mont.add_eq]
   exact Core.montVal_add (m := PALLAS_SCALAR_CARD) ha hb
 
 theorem wf_sub {a b : Limbs4} (ha : WF a) (hb : WF b) : WF (VestaFq.sub a b) := by
-  rw [VestaFq.sub, Branchless.sub_eq]
+  rw [VestaFq.sub, Mont.sub_eq]
   exact Core.wf_sub (m := PALLAS_SCALAR_CARD) ha hb
 
 theorem montVal_sub {a b : Limbs4} (ha : WF a) (hb : WF b) :
     montVal (VestaFq.sub a b) = montVal a - montVal b := by
-  rw [VestaFq.sub, Branchless.sub_eq]
+  rw [VestaFq.sub, Mont.sub_eq]
   exact Core.montVal_sub (m := PALLAS_SCALAR_CARD) ha hb
 
 theorem wf_neg {a : Limbs4} (ha : WF a) : WF (VestaFq.neg a) := by
-  rw [VestaFq.neg, VestaFq.sub, Branchless.sub_eq]
+  rw [VestaFq.neg, VestaFq.sub, Mont.sub_eq]
   exact Core.wf_neg (m := PALLAS_SCALAR_CARD) ha
 
 theorem montVal_neg {a : Limbs4} (ha : WF a) : montVal (VestaFq.neg a) = -montVal a := by
-  rw [VestaFq.neg, VestaFq.sub, Branchless.sub_eq]
+  rw [VestaFq.neg, VestaFq.sub, Mont.sub_eq]
   exact Core.montVal_neg (m := PALLAS_SCALAR_CARD) ha
 
 theorem wf_mul {a b : Limbs4} (ha : WF a) (hb : WF b) : WF (VestaFq.mul a b) := by
-  rw [VestaFq.mul, Branchless.mul_eq]
+  rw [VestaFq.mul, Mont.mul_eq]
   exact Core.wf_mul (m := PALLAS_SCALAR_CARD) ha hb
 
 theorem montVal_mul {a b : Limbs4} (ha : WF a) (hb : WF b) :
     montVal (VestaFq.mul a b) = montVal a * montVal b := by
-  rw [VestaFq.mul, Branchless.mul_eq]
+  rw [VestaFq.mul, Mont.mul_eq]
   exact Core.montVal_mul (m := PALLAS_SCALAR_CARD) ha hb
 
-theorem wf_square {a : Limbs4} (ha : WF a) : WF (VestaFq.square a) := wf_mul ha ha
+theorem wf_square {a : Limbs4} (ha : WF a) : WF (VestaFq.square a) := by
+  rw [VestaFq.square, Mont.square_eq, squareCached_eq_mul]
+  exact Core.wf_mul (m := PALLAS_SCALAR_CARD) ha ha
 
 theorem montVal_square {a : Limbs4} (ha : WF a) :
-    montVal (VestaFq.square a) = montVal a * montVal a := montVal_mul ha ha
+    montVal (VestaFq.square a) = montVal a * montVal a := by
+  rw [VestaFq.square, Mont.square_eq, squareCached_eq_mul]
+  exact Core.montVal_mul (m := PALLAS_SCALAR_CARD) ha ha
 
 theorem wf_zero : WF VestaFq.zero := Core.wf_zero (m := PALLAS_SCALAR_CARD)
 
@@ -132,18 +136,18 @@ theorem montVal_one : montVal VestaFq.one = 1 := Core.montVal_one (m := PALLAS_S
 /-- **Entering Montgomery form is the canonical cast**, for canonical naturals.  This is
 `FastField.ofCanonicalNat`'s correctness read off raw limbs. -/
 theorem wf_ofNat {k : ℕ} (h : k < PALLAS_SCALAR_CARD) : WF (VestaFq.ofNat k) := by
-  rw [VestaFq.ofNat, VestaFq.mul, Branchless.mul_eq]
+  rw [VestaFq.ofNat, VestaFq.mul, Mont.mul_eq]
   exact Core.wf_ofNat (m := PALLAS_SCALAR_CARD) h
 
 theorem montVal_ofNat {k : ℕ} (h : k < PALLAS_SCALAR_CARD) :
     montVal (VestaFq.ofNat k) = (k : Fq) := by
-  rw [VestaFq.ofNat, VestaFq.mul, Branchless.mul_eq]
+  rw [VestaFq.ofNat, VestaFq.mul, Mont.mul_eq]
   exact Core.montVal_ofNat (m := PALLAS_SCALAR_CARD) h
 
 /-- **Leaving Montgomery form reads off the field value**: the cast of the canonical limbs. -/
 theorem natCast_toLimbs4 {x : Limbs4} (h : WF x) :
     ((VestaFq.toLimbs4 x).toNat : Fq) = montVal x := by
-  rw [VestaFq.toLimbs4, VestaFq.mul, Branchless.mul_eq]
+  rw [VestaFq.toLimbs4, VestaFq.mul, Mont.mul_eq]
   exact Core.natCast_toLimbs4 (m := PALLAS_SCALAR_CARD) h
 
 /-! ### The RCB coefficients -/
@@ -198,7 +202,7 @@ theorem wfp_padd {p r : PM} (hp : WFP p) (hr : WFP r) : WFP (PM.padd p r) := by
 set_option maxRecDepth 8000 in
 /-- **The kernel's addition is the projective addition.**  The three coordinates of the
 Renes–Costello–Batina closed forms, computed from shared products on Montgomery residues with
-the field operations of `Branchless.lean`, which equal CompPoly's. -/
+CompPoly's field operations. -/
 theorem toPVesM_padd {p r : PM} (hp : WFP p) (hr : WFP r) :
     toPVesM (PM.padd p r) = PVes.padd (toPVesM p) (toPVesM r) := by
   obtain ⟨hpx, hpy, hpz⟩ := hp
