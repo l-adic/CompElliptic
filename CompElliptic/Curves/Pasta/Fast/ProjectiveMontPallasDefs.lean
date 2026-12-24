@@ -16,8 +16,8 @@ arithmetic of `CompElliptic.Curves.Pasta.Fast.Projective` and the Pippenger sche
 `CompElliptic.Curves.Pasta.Fast.MsmProjPallas` on four-limb Montgomery residues, for compiled code;
 there are no proofs here. The schedules are transcribed operation for operation. The addition
 computes the three coordinates of the closed forms from shared products: 14 products, against 59 in
-the closed forms written out; as in the Vesta file, its field operations are inlined and allocate
-nothing, and it is not inlined itself. Every operation is proven to compute its `𝔽_p`-valued
+the closed forms written out; as in the Vesta file, it allocates its three coordinates and the point
+and nothing else; it is not inlined itself. Every operation is proven to compute its `𝔽_p`-valued
 counterpart in `CompElliptic.Curves.Pasta.Fast.ProjectiveMontPallasEquiv`, the schedules through the
 generic proof of `CompElliptic.Curves.Pasta.Fast.ProjectiveMont.Core`. The MSM takes its scalars as
 four 64-bit limbs, whose window digits it reads with word operations at a window of at most 32 bits
